@@ -10,7 +10,7 @@
     .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
     select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
     button { cursor: pointer; border-radius: 8px; font-weight: 600; transition: all 0.15s; }
-    .btn-small { padding: 7px 11px; background: #e5e7eb; color: #111827; border: none; font-size: 13px; }
+    .btn-small { padding: 7px 10px; background: #e5e7eb; color: #111827; border: none; font-size: 13px; }
     .machines-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
     @media (max-width: 600px) { .machines-wrapper { grid-template-columns: 1fr; } }
     .machine-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 10px; background: #f9fafb; }
@@ -37,12 +37,16 @@
     <div class="row">
       <label><b>Dự án:</b></label>
       <select id="project"></select>
-      <input id="newProject" style="width: 130px;" placeholder="Tên dự án..." />
+      <button class="btn-small" onclick="renameProject()" title="Sửa tên dự án đang chọn">✏️ Sửa</button>
+      <button class="btn-small" onclick="deleteProject()" style="color:#dc2626;" title="Xóa dự án đang chọn">🗑️ Xóa DA</button>
+    </div>
+    <div class="row">
+      <input id="newProject" style="width: 140px;" placeholder="Tên dự án mới..." />
       <button class="btn-small" onclick="addProject()">+ Thêm</button>
       <div style="margin-left: auto; display: flex; gap: 6px;">
         <button class="btn-small" onclick="exportData()">📋 Copy</button>
         <button class="btn-small" onclick="importData()">📥 Dán</button>
-        <button class="btn-small" onclick="clearProjectLogs()" style="color:#dc2626;">Xóa</button>
+        <button class="btn-small" onclick="clearProjectLogs()" style="color:#dc2626;">Xóa log</button>
       </div>
     </div>
     <div class="row">
@@ -79,6 +83,29 @@
       projectEl.value = state.currentProject;
     }
 
+    function renameProject() {
+      var oldName = projectEl.value;
+      var newName = prompt("Sửa tên dự án:", oldName);
+      if (!newName || !newName.trim() || newName.trim() === oldName) return;
+      newName = newName.trim();
+      var idx = state.projects.indexOf(oldName);
+      if (idx !== -1) state.projects[idx] = newName;
+      state.logs[newName] = state.logs[oldName] || [];
+      delete state.logs[oldName];
+      state.currentProject = newName;
+      save(); initProjects(); renderLogs();
+    }
+
+    function deleteProject() {
+      var target = projectEl.value;
+      if (state.projects.length <= 1) { alert("Cần giữ lại ít nhất 1 dự án!"); return; }
+      if (!confirm("Xóa hẳn dự án '" + target + "' và toàn bộ lịch sử của nó?")) return;
+      state.projects = state.projects.filter(function(p) { return p !== target; });
+      delete state.logs[target];
+      state.currentProject = state.projects[0];
+      selectedFrom = null;
+      save(); initProjects(); renderGrid(); renderLogs();
+    }
     function renameMachine(mKey) {
       var next = prompt("Tên mới cho máy này:", state.machineNames[mKey]);
       if (next && next.trim()) {
@@ -124,6 +151,7 @@
         statusEl.style.background = "#fef3c7"; statusEl.style.color = "#92400e";
       }
     }
+
     function handleNodeClick(mKey, node) {
       if (!selectedFrom) {
         selectedFrom = { machine: mKey, node: node };
@@ -250,4 +278,3 @@
   </script>
 </body>
 </html>
-
