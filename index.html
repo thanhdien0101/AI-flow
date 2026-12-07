@@ -1,1 +1,253 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theo dõi luồng AI - 2 Máy</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 16px auto; padding: 0 12px; background: #f3f4f6; color: #1f2937; }
+    .box { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 14px; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
+    button { cursor: pointer; border-radius: 8px; font-weight: 600; transition: all 0.15s; }
+    .btn-small { padding: 7px 11px; background: #e5e7eb; color: #111827; border: none; font-size: 13px; }
+    .machines-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    @media (max-width: 600px) { .machines-wrapper { grid-template-columns: 1fr; } }
+    .machine-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 10px; background: #f9fafb; }
+    .machine-col.m1 { border-top: 4px solid #3b82f6; }
+    .machine-col.m2 { border-top: 4px solid #8b5cf6; }
+    .machine-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; font-size: 15px; }
+    .edit-name { font-size: 12px; color: #6b7280; cursor: pointer; text-decoration: underline; font-weight: normal; }
+    .nodes-list { display: flex; flex-direction: column; gap: 7px; }
+    .node-btn { padding: 11px 10px; background: #fff; color: #1f2937; border: 1px solid #d1d5db; font-size: 14px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+    .node-btn.selected-from { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; }
+    .status-bar { padding: 10px 12px; border-radius: 8px; background: #eff6ff; color: #1e40af; font-size: 14px; font-weight: 500; }
+    .log { padding: 11px 12px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 8px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .latest { border: 2px solid #16a34a; background: #f0fdf4; }
+    .tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 5px; font-weight: 700; margin-right: 4px; }
+    .tag-m1 { background: #dbeafe; color: #1e40af; }
+    .tag-m2 { background: #ede9fe; color: #5b21b6; }
+    .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #16a34a; color: #fff; margin-left: 6px; }
+    .meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
+    .del-btn { background: none; border: none; color: #9ca3af; font-size: 16px; padding: 4px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <div class="row">
+      <label><b>Dự án:</b></label>
+      <select id="project"></select>
+      <input id="newProject" style="width: 130px;" placeholder="Tên dự án..." />
+      <button class="btn-small" onclick="addProject()">+ Thêm</button>
+      <div style="margin-left: auto; display: flex; gap: 6px;">
+        <button class="btn-small" onclick="exportData()">📋 Copy</button>
+        <button class="btn-small" onclick="importData()">📥 Dán</button>
+        <button class="btn-small" onclick="clearProjectLogs()" style="color:#dc2626;">Xóa</button>
+      </div>
+    </div>
+    <div class="row">
+      <input id="note" style="flex:1;" placeholder="(Tùy chọn) Ghi chú trước khi bấm..." />
+    </div>
+    <div id="statusBar" class="status-bar">Bước 1: Bấm chọn công cụ ở máy vừa xuất kết quả (RA)</div>
+    <div class="machines-wrapper" id="machinesGrid"></div>
+  </div>
+  <div id="list"></div>
+
+  <script>
+    var NODES = ["ChatGPT Codex", "ChatGPT", "Claude Code", "Claude Sandbox", "Claude Chat"];
+    var state = JSON.parse(localStorage.getItem("ai_handoff_v4") || "null") || {
+      machineNames: { m1: "Máy 1 (Chính)", m2: "Máy 2 (Phụ)" },
+      projects: ["Dự án 1", "Dự án 2", "Dự án 3", "Dự án 4", "Dự án 5"],
+      currentProject: "Dự án 1",
+      logs: {}
+    };
+    var selectedFrom = null;
+    var projectEl = document.getElementById("project");
+    var listEl = document.getElementById("list");
+    var gridEl = document.getElementById("machinesGrid");
+    var statusEl = document.getElementById("statusBar");
+
+    function save() { localStorage.setItem("ai_handoff_v4", JSON.stringify(state)); }
+
+    function initProjects() {
+      projectEl.textContent = "";
+      state.projects.forEach(function(p) {
+        var opt = document.createElement("option");
+        opt.value = p; opt.textContent = p;
+        projectEl.appendChild(opt);
+      });
+      projectEl.value = state.currentProject;
+    }
+
+    function renameMachine(mKey) {
+      var next = prompt("Tên mới cho máy này:", state.machineNames[mKey]);
+      if (next && next.trim()) {
+        state.machineNames[mKey] = next.trim();
+        save(); renderGrid(); renderLogs();
+      }
+    }
+
+    function renderGrid() {
+      gridEl.textContent = "";
+      ["m1", "m2"].forEach(function(mKey) {
+        var col = document.createElement("div");
+        col.className = "machine-col " + mKey;
+        var header = document.createElement("div");
+        header.className = "machine-header";
+        var title = document.createElement("span");
+        title.textContent = (mKey === "m1" ? "💻 " : "🖥️ ") + state.machineNames[mKey];
+        var edit = document.createElement("span");
+        edit.className = "edit-name"; edit.textContent = "Đổi tên";
+        edit.onclick = function() { renameMachine(mKey); };
+        header.appendChild(title); header.appendChild(edit);
+        col.appendChild(header);
+
+        var list = document.createElement("div");
+        list.className = "nodes-list";
+        NODES.forEach(function(node) {
+          var isFrom = selectedFrom && selectedFrom.machine === mKey && selectedFrom.node === node;
+          var btn = document.createElement("button");
+          btn.className = "node-btn" + (isFrom ? " selected-from" : "");
+          btn.textContent = (isFrom ? "📤 RA TỪ: " : "") + node;
+          btn.onclick = function() { handleNodeClick(mKey, node); };
+          list.appendChild(btn);
+        });
+        col.appendChild(list);
+        gridEl.appendChild(col);
+      });
+
+      if (!selectedFrom) {
+        statusEl.textContent = "👉 Bước 1: Bấm chọn công cụ ở cột máy vừa xuất kết quả (RA)";
+        statusEl.style.background = "#eff6ff"; statusEl.style.color = "#1e40af";
+      } else {
+        statusEl.textContent = "⏳ Xuất từ [" + state.machineNames[selectedFrom.machine] + "] " + selectedFrom.node + " ➔ Bước 2: Bấm công cụ nhận (VÀO)";
+        statusEl.style.background = "#fef3c7"; statusEl.style.color = "#92400e";
+      }
+    }
+    function handleNodeClick(mKey, node) {
+      if (!selectedFrom) {
+        selectedFrom = { machine: mKey, node: node };
+      } else if (selectedFrom.machine === mKey && selectedFrom.node === node) {
+        selectedFrom = null;
+      } else {
+        addLog(selectedFrom, { machine: mKey, node: node });
+        selectedFrom = null;
+      }
+      renderGrid();
+    }
+
+    function addProject() {
+      var inp = document.getElementById("newProject");
+      var name = inp.value.trim();
+      if (!name) return;
+      if (state.projects.indexOf(name) === -1) state.projects.push(name);
+      state.currentProject = name;
+      inp.value = ""; selectedFrom = null;
+      save(); initProjects(); renderGrid(); renderLogs();
+    }
+
+    function addLog(fromObj, toObj) {
+      var p = projectEl.value;
+      var noteInp = document.getElementById("note");
+      if (!state.logs[p]) state.logs[p] = [];
+      var now = new Date();
+      var timeStr = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + " " + now.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
+      state.logs[p].unshift({
+        id: Date.now(), time: timeStr,
+        fromMachine: fromObj.machine, fromNode: fromObj.node,
+        toMachine: toObj.machine, toNode: toObj.node,
+        note: noteInp.value.trim()
+      });
+      noteInp.value = "";
+      save(); renderLogs();
+    }
+
+    function deleteLog(id) {
+      var p = projectEl.value;
+      state.logs[p] = (state.logs[p] || []).filter(function(item) { return item.id !== id; });
+      save(); renderLogs();
+    }
+
+    function clearProjectLogs() {
+      if (!confirm("Xóa toàn bộ lịch sử của dự án này?")) return;
+      state.logs[projectEl.value] = [];
+      save(); renderLogs();
+    }
+
+    function exportData() {
+      navigator.clipboard.writeText(JSON.stringify(state)).then(function() {
+        alert("Đã copy dữ liệu! Gửi sang máy khác rồi bấm Dán.");
+      });
+    }
+
+    function importData() {
+      var raw = prompt("Dán chuỗi dữ liệu vào đây:");
+      if (!raw) return;
+      try {
+        var parsed = JSON.parse(raw);
+        if (parsed.projects && parsed.logs) {
+          Object.assign(state, parsed);
+          save(); initProjects(); renderGrid(); renderLogs();
+          alert("Đồng bộ thành công!");
+        }
+      } catch (e) { alert("Dữ liệu không hợp lệ!"); }
+    }
+
+    function renderLogs() {
+      state.currentProject = projectEl.value;
+      save();
+      listEl.textContent = "";
+      var logs = state.logs[state.currentProject] || [];
+      if (!logs.length) {
+        var empty = document.createElement("div");
+        empty.className = "box";
+        empty.textContent = "Chưa có luồng nào cho " + state.currentProject;
+        listEl.appendChild(empty);
+        return;
+      }
+      logs.forEach(function(item, idx) {
+        var fM = state.machineNames[item.fromMachine] || item.fromMachine;
+        var tM = state.machineNames[item.toMachine] || item.toMachine;
+        var row = document.createElement("div");
+        row.className = "log" + (idx === 0 ? " latest" : "");
+        var left = document.createElement("div");
+        var topLine = document.createElement("div");
+
+        var tag1 = document.createElement("span");
+        tag1.className = "tag tag-" + item.fromMachine; tag1.textContent = fM;
+        var b1 = document.createElement("b"); b1.textContent = item.fromNode;
+        var arrow = document.createTextNode(" ➔ ");
+        var tag2 = document.createElement("span");
+        tag2.className = "tag tag-" + item.toMachine; tag2.textContent = tM;
+        var b2 = document.createElement("b"); b2.textContent = item.toNode;
+
+        topLine.appendChild(tag1); topLine.appendChild(b1);
+        topLine.appendChild(arrow); topLine.appendChild(tag2); topLine.appendChild(b2);
+
+        if (idx === 0) {
+          var badge = document.createElement("span");
+          badge.className = "badge";
+          badge.textContent = "MỚI NHẤT: " + item.toNode + " (" + tM + ") đang giữ bản cuối";
+          topLine.appendChild(badge);
+        }
+
+        var meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = item.time + (item.note ? " • " + item.note : "");
+        left.appendChild(topLine); left.appendChild(meta);
+
+        var del = document.createElement("button");
+        del.className = "del-btn"; del.textContent = "✕";
+        del.onclick = function() { deleteLog(item.id); };
+
+        row.appendChild(left); row.appendChild(del);
+        listEl.appendChild(row);
+      });
+    }
+
+    projectEl.addEventListener("change", function() { selectedFrom = null; renderGrid(); renderLogs(); });
+    initProjects(); renderGrid(); renderLogs();
+  </script>
+</body>
+</html>
 
