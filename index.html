@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Theo dõi luồng AI - 2 Máy</title>
+  <title>Theo dõi lượt AI - ChatGPT | Claude</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 900px; margin: 16px auto; padding: 0 12px; background: #f3f4f6; color: #1f2937; }
     .box { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 14px; }
@@ -11,22 +11,29 @@
     select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
     button { cursor: pointer; border-radius: 8px; font-weight: 600; transition: all 0.15s; }
     .btn-small { padding: 7px 10px; background: #e5e7eb; color: #111827; border: none; font-size: 13px; }
-    .machines-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
-    @media (max-width: 600px) { .machines-wrapper { grid-template-columns: 1fr; } }
-    .machine-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 10px; background: #f9fafb; }
-    .machine-col.m1 { border-top: 4px solid #3b82f6; }
-    .machine-col.m2 { border-top: 4px solid #8b5cf6; }
-    .machine-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 700; font-size: 15px; }
-    .edit-name { font-size: 12px; color: #6b7280; cursor: pointer; text-decoration: underline; font-weight: normal; }
-    .nodes-list { display: flex; flex-direction: column; gap: 7px; }
-    .node-btn { padding: 11px 10px; background: #fff; color: #1f2937; border: 1px solid #d1d5db; font-size: 14px; text-align: left; display: flex; justify-content: space-between; align-items: center; }
+    .machines-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; align-items: start; }
+    .side-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #f9fafb; }
+    .side-col.gpt { border-top: 4px solid #10a37f; }
+    .side-col.claude { border-top: 4px solid #d97706; }
+    .side-title { font-weight: 800; font-size: 16px; margin: 2px 2px 8px; }
+    .group { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; margin-bottom: 8px; }
+    .group:last-child { margin-bottom: 0; }
+    .machine-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; font-size: 14px; gap: 6px; }
+    .edit-name { font-size: 12px; color: #6b7280; cursor: pointer; text-decoration: underline; font-weight: normal; white-space: nowrap; }
+    .nodes-list { display: flex; flex-direction: column; gap: 6px; }
+    .node-btn { padding: 10px 10px; background: #fff; color: #1f2937; border: 1px solid #d1d5db; font-size: 14px; text-align: left; }
     .node-btn.selected-from { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; }
+    .node-btn.turn { background: #dcfce7; border: 2px solid #16a34a; color: #166534; }
+    .turn-bar { padding: 10px 12px; border-radius: 8px; background: #dcfce7; color: #166534; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .turn-bar.none { background: #f3f4f6; color: #6b7280; font-weight: 500; }
     .status-bar { padding: 10px 12px; border-radius: 8px; background: #eff6ff; color: #1e40af; font-size: 14px; font-weight: 500; }
     .log { padding: 11px 12px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 8px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .latest { border: 2px solid #16a34a; background: #f0fdf4; }
     .tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 5px; font-weight: 700; margin-right: 4px; }
-    .tag-m1 { background: #dbeafe; color: #1e40af; }
-    .tag-m2 { background: #ede9fe; color: #5b21b6; }
+    .tag-gpt { background: #d1fae5; color: #065f46; }
+    .tag-c1 { background: #ffedd5; color: #9a3412; }
+    .tag-c2 { background: #fef3c7; color: #92400e; }
+    .tag-old { background: #e5e7eb; color: #374151; }
     .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #16a34a; color: #fff; margin-left: 6px; }
     .meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
     .del-btn { background: none; border: none; color: #9ca3af; font-size: 16px; padding: 4px; }
@@ -52,26 +59,71 @@
     <div class="row">
       <input id="note" style="flex:1;" placeholder="(Tùy chọn) Ghi chú trước khi bấm..." />
     </div>
-    <div id="statusBar" class="status-bar">Bước 1: Bấm chọn công cụ ở máy vừa xuất kết quả (RA)</div>
+    <div id="turnBar" class="turn-bar none"></div>
+    <div id="statusBar" class="status-bar"></div>
     <div class="machines-wrapper" id="machinesGrid"></div>
   </div>
   <div id="list"></div>
 
   <script>
-    var NODES = ["ChatGPT Codex", "ChatGPT", "Claude Code", "Claude Sandbox", "Claude Chat"];
-    var state = JSON.parse(localStorage.getItem("ai_handoff_v4") || "null") || {
-      machineNames: { m1: "Máy 1 (Chính)", m2: "Máy 2 (Phụ)" },
-      projects: ["Dự án 1", "Dự án 2", "Dự án 3", "Dự án 4", "Dự án 5"],
-      currentProject: "Dự án 1",
-      logs: {}
-    };
-    var selectedFrom = null;
+    // Hai bên: ChatGPT (trái) | Claude (phải, tài khoản chính trên, phụ dưới)
+    var SIDES = [
+      { key: "gpt", title: "🟢 ChatGPT", groups: [
+        { key: "gpt", nodes: [ { id: "gpt-chat", label: "Chat" }, { id: "gpt-codex", label: "Codex (code)" } ] }
+      ] },
+      { key: "claude", title: "🟠 Claude", groups: [
+        { key: "c1", nodes: [ { id: "c1-chat", label: "Chat" }, { id: "c1-web", label: "Code web" }, { id: "c1-desktop", label: "Code desktop" } ] },
+        { key: "c2", nodes: [ { id: "c2-chat", label: "Chat" }, { id: "c2-web", label: "Code web" }, { id: "c2-desktop", label: "Code desktop" } ] }
+      ] }
+    ];
+    var DEFAULT_NAMES = { gpt: "ChatGPT", c1: "Claude chính", c2: "Claude phụ" };
+    var NODE_INDEX = {};
+    SIDES.forEach(function(s) { s.groups.forEach(function(g) { g.nodes.forEach(function(n) { NODE_INDEX[n.id] = { group: g.key, label: n.label }; }); }); });
+
+    var KEY = "ai_handoff_v5";
+    function loadState() {
+      var st = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (!st) {
+        // Lấy dữ liệu bản cũ (2 máy) nếu có; log cũ giữ nguyên, hiện dạng chữ
+        st = JSON.parse(localStorage.getItem("ai_handoff_v4") || "null") || {
+          projects: ["Dự án 1", "Dự án 2", "Dự án 3", "Dự án 4", "Dự án 5"],
+          currentProject: "Dự án 1", logs: {}
+        };
+      }
+      return normalize(st);
+    }
+    function normalize(st) {
+      st.groupNames = Object.assign({}, DEFAULT_NAMES, st.groupNames || {});
+      st.projects = st.projects && st.projects.length ? st.projects : ["Dự án 1"];
+      if (st.projects.indexOf(st.currentProject) === -1) st.currentProject = st.projects[0];
+      st.logs = st.logs || {};
+      return st;
+    }
+    var state = loadState();
+    var selectedFrom = null; // id công cụ
     var projectEl = document.getElementById("project");
     var listEl = document.getElementById("list");
     var gridEl = document.getElementById("machinesGrid");
     var statusEl = document.getElementById("statusBar");
+    var turnEl = document.getElementById("turnBar");
 
-    function save() { localStorage.setItem("ai_handoff_v4", JSON.stringify(state)); }
+    function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+    function nodeName(id) {
+      var n = NODE_INDEX[id];
+      if (!n) return id;
+      return n.group === "gpt" ? state.groupNames.gpt + " " + n.label : state.groupNames[n.group] + " · " + n.label;
+    }
+    // Trả về {tag, tagClass, name} cho một đầu của log (mới hoặc cũ)
+    function endpoint(item, side) {
+      if (item[side]) {
+        var n = NODE_INDEX[item[side]];
+        return { tag: n ? state.groupNames[n.group] : "?", tagClass: n ? "tag-" + n.group : "tag-old", name: n ? n.label : item[side], full: nodeName(item[side]) };
+      }
+      var m = item[side + "Machine"], nd = item[side + "Node"];
+      var mName = (state.machineNames && state.machineNames[m]) || m || "";
+      return { tag: mName + " (cũ)", tagClass: "tag-old", name: nd, full: nd + " (" + mName + ")" };
+    }
 
     function initProjects() {
       projectEl.textContent = "";
@@ -93,7 +145,7 @@
       state.logs[newName] = state.logs[oldName] || [];
       delete state.logs[oldName];
       state.currentProject = newName;
-      save(); initProjects(); renderLogs();
+      save(); initProjects(); renderAll();
     }
 
     function deleteProject() {
@@ -104,63 +156,85 @@
       delete state.logs[target];
       state.currentProject = state.projects[0];
       selectedFrom = null;
-      save(); initProjects(); renderGrid(); renderLogs();
+      save(); initProjects(); renderAll();
     }
-    function renameMachine(mKey) {
-      var next = prompt("Tên mới cho máy này:", state.machineNames[mKey]);
+
+    function renameGroup(gKey) {
+      var next = prompt("Tên mới (vd tên tài khoản):", state.groupNames[gKey]);
       if (next && next.trim()) {
-        state.machineNames[mKey] = next.trim();
-        save(); renderGrid(); renderLogs();
+        state.groupNames[gKey] = next.trim();
+        save(); renderAll();
       }
+    }
+
+    function currentTurn() {
+      var logs = state.logs[state.currentProject] || [];
+      return logs.length ? logs[0] : null;
     }
 
     function renderGrid() {
       gridEl.textContent = "";
-      ["m1", "m2"].forEach(function(mKey) {
-        var col = document.createElement("div");
-        col.className = "machine-col " + mKey;
-        var header = document.createElement("div");
-        header.className = "machine-header";
-        var title = document.createElement("span");
-        title.textContent = (mKey === "m1" ? "💻 " : "🖥️ ") + state.machineNames[mKey];
-        var edit = document.createElement("span");
-        edit.className = "edit-name"; edit.textContent = "Đổi tên";
-        edit.onclick = function() { renameMachine(mKey); };
-        header.appendChild(title); header.appendChild(edit);
-        col.appendChild(header);
+      var last = currentTurn();
+      var turnId = last && last.to ? last.to : null;
 
-        var list = document.createElement("div");
-        list.className = "nodes-list";
-        NODES.forEach(function(node) {
-          var isFrom = selectedFrom && selectedFrom.machine === mKey && selectedFrom.node === node;
-          var btn = document.createElement("button");
-          btn.className = "node-btn" + (isFrom ? " selected-from" : "");
-          btn.textContent = (isFrom ? "📤 RA TỪ: " : "") + node;
-          btn.onclick = function() { handleNodeClick(mKey, node); };
-          list.appendChild(btn);
+      SIDES.forEach(function(side) {
+        var col = document.createElement("div");
+        col.className = "side-col " + side.key;
+        var t = document.createElement("div");
+        t.className = "side-title"; t.textContent = side.title;
+        col.appendChild(t);
+
+        side.groups.forEach(function(g) {
+          var box = document.createElement("div");
+          box.className = "group";
+          var header = document.createElement("div");
+          header.className = "machine-header";
+          var title = document.createElement("span");
+          title.textContent = state.groupNames[g.key];
+          var edit = document.createElement("span");
+          edit.className = "edit-name"; edit.textContent = "Đổi tên";
+          edit.onclick = function() { renameGroup(g.key); };
+          header.appendChild(title); header.appendChild(edit);
+          if (side.groups.length > 1) box.appendChild(header);
+
+          var list = document.createElement("div");
+          list.className = "nodes-list";
+          g.nodes.forEach(function(node) {
+            var isFrom = selectedFrom === node.id;
+            var isTurn = !selectedFrom && turnId === node.id;
+            var btn = document.createElement("button");
+            btn.className = "node-btn" + (isFrom ? " selected-from" : isTurn ? " turn" : "");
+            btn.textContent = (isFrom ? "📤 RA: " : isTurn ? "⏳ ĐẾN LƯỢT: " : "") + node.label;
+            btn.onclick = function() { handleNodeClick(node.id); };
+            list.appendChild(btn);
+          });
+          box.appendChild(list);
+          col.appendChild(box);
         });
-        col.appendChild(list);
         gridEl.appendChild(col);
       });
 
+      if (last) {
+        turnEl.className = "turn-bar";
+        turnEl.textContent = "⏳ Đến lượt: " + endpoint(last, "to").full + " (đang giữ bản cuối)";
+      } else {
+        turnEl.className = "turn-bar none";
+        turnEl.textContent = "Chưa có lượt nào cho dự án này.";
+      }
+
       if (!selectedFrom) {
-        statusEl.textContent = "👉 Bước 1: Bấm chọn công cụ ở cột máy vừa xuất kết quả (RA)";
+        statusEl.textContent = "👉 Bước 1: Bấm công cụ vừa xuất kết quả (RA)";
         statusEl.style.background = "#eff6ff"; statusEl.style.color = "#1e40af";
       } else {
-        statusEl.textContent = "⏳ Xuất từ [" + state.machineNames[selectedFrom.machine] + "] " + selectedFrom.node + " ➔ Bước 2: Bấm công cụ nhận (VÀO)";
+        statusEl.textContent = "📤 Ra từ " + nodeName(selectedFrom) + " ➔ Bước 2: Bấm công cụ nhận (VÀO). Bấm lại ô vàng để huỷ.";
         statusEl.style.background = "#fef3c7"; statusEl.style.color = "#92400e";
       }
     }
 
-    function handleNodeClick(mKey, node) {
-      if (!selectedFrom) {
-        selectedFrom = { machine: mKey, node: node };
-      } else if (selectedFrom.machine === mKey && selectedFrom.node === node) {
-        selectedFrom = null;
-      } else {
-        addLog(selectedFrom, { machine: mKey, node: node });
-        selectedFrom = null;
-      }
+    function handleNodeClick(id) {
+      if (!selectedFrom) selectedFrom = id;
+      else if (selectedFrom === id) selectedFrom = null;
+      else { addLog(selectedFrom, id); selectedFrom = null; }
       renderGrid();
     }
 
@@ -171,21 +245,16 @@
       if (state.projects.indexOf(name) === -1) state.projects.push(name);
       state.currentProject = name;
       inp.value = ""; selectedFrom = null;
-      save(); initProjects(); renderGrid(); renderLogs();
+      save(); initProjects(); renderAll();
     }
 
-    function addLog(fromObj, toObj) {
+    function addLog(fromId, toId) {
       var p = projectEl.value;
       var noteInp = document.getElementById("note");
       if (!state.logs[p]) state.logs[p] = [];
       var now = new Date();
       var timeStr = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + " " + now.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
-      state.logs[p].unshift({
-        id: Date.now(), time: timeStr,
-        fromMachine: fromObj.machine, fromNode: fromObj.node,
-        toMachine: toObj.machine, toNode: toObj.node,
-        note: noteInp.value.trim()
-      });
+      state.logs[p].unshift({ id: Date.now(), time: timeStr, from: fromId, to: toId, note: noteInp.value.trim() });
       noteInp.value = "";
       save(); renderLogs();
     }
@@ -193,13 +262,13 @@
     function deleteLog(id) {
       var p = projectEl.value;
       state.logs[p] = (state.logs[p] || []).filter(function(item) { return item.id !== id; });
-      save(); renderLogs();
+      save(); renderAll();
     }
 
     function clearProjectLogs() {
       if (!confirm("Xóa toàn bộ lịch sử của dự án này?")) return;
       state.logs[projectEl.value] = [];
-      save(); renderLogs();
+      save(); renderAll();
     }
 
     function exportData() {
@@ -214,8 +283,9 @@
       try {
         var parsed = JSON.parse(raw);
         if (parsed.projects && parsed.logs) {
-          Object.assign(state, parsed);
-          save(); initProjects(); renderGrid(); renderLogs();
+          state = normalize(Object.assign(state, parsed));
+          selectedFrom = null;
+          save(); initProjects(); renderAll();
           alert("Đồng bộ thành công!");
         }
       } catch (e) { alert("Dữ liệu không hợp lệ!"); }
@@ -224,6 +294,7 @@
     function renderLogs() {
       state.currentProject = projectEl.value;
       save();
+      renderGrid();
       listEl.textContent = "";
       var logs = state.logs[state.currentProject] || [];
       if (!logs.length) {
@@ -234,28 +305,26 @@
         return;
       }
       logs.forEach(function(item, idx) {
-        var fM = state.machineNames[item.fromMachine] || item.fromMachine;
-        var tM = state.machineNames[item.toMachine] || item.toMachine;
+        var f = endpoint(item, "from"), t = endpoint(item, "to");
         var row = document.createElement("div");
         row.className = "log" + (idx === 0 ? " latest" : "");
         var left = document.createElement("div");
         var topLine = document.createElement("div");
 
         var tag1 = document.createElement("span");
-        tag1.className = "tag tag-" + item.fromMachine; tag1.textContent = fM;
-        var b1 = document.createElement("b"); b1.textContent = item.fromNode;
+        tag1.className = "tag " + f.tagClass; tag1.textContent = f.tag;
+        var b1 = document.createElement("b"); b1.textContent = f.name;
         var arrow = document.createTextNode(" ➔ ");
         var tag2 = document.createElement("span");
-        tag2.className = "tag tag-" + item.toMachine; tag2.textContent = tM;
-        var b2 = document.createElement("b"); b2.textContent = item.toNode;
-
+        tag2.className = "tag " + t.tagClass; tag2.textContent = t.tag;
+        var b2 = document.createElement("b"); b2.textContent = t.name;
         topLine.appendChild(tag1); topLine.appendChild(b1);
         topLine.appendChild(arrow); topLine.appendChild(tag2); topLine.appendChild(b2);
 
         if (idx === 0) {
           var badge = document.createElement("span");
           badge.className = "badge";
-          badge.textContent = "MỚI NHẤT: " + item.toNode + " (" + tM + ") đang giữ bản cuối";
+          badge.textContent = "MỚI NHẤT";
           topLine.appendChild(badge);
         }
 
@@ -273,8 +342,10 @@
       });
     }
 
-    projectEl.addEventListener("change", function() { selectedFrom = null; renderGrid(); renderLogs(); });
-    initProjects(); renderGrid(); renderLogs();
+    function renderAll() { renderLogs(); }
+
+    projectEl.addEventListener("change", function() { selectedFrom = null; renderAll(); });
+    initProjects(); renderAll();
   </script>
 </body>
 </html>
