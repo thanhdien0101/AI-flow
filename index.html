@@ -16,6 +16,8 @@
     .link-row { display: grid; grid-template-columns: minmax(0,1fr) 48px minmax(0,1fr); align-items: center; gap: 7px; padding: 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; }
     .link-endpoint { min-width: 0; padding: 10px 8px; border: 1px solid #d1d5db; border-radius: 8px; background: #f3f4f6; color: #6b7280; text-align: center; font-size: 13px; font-weight: 700; }
     .link-endpoint.active { background: #fee2e2; border: 2px solid #dc2626; color: #991b1b; box-shadow: 0 0 0 2px rgba(220,38,38,.10); }
+    .link-row.selected-link { border: 2px solid #dc2626; background: #fffafa; }
+    .link-row:not(.selected-link) .link-endpoint { opacity: .58; }
     .link-switch { width: 44px; height: 40px; border: 0; border-radius: 999px; background: #1f2937; color: #fff; font-size: 20px; }
     .link-switch:hover { background: #dc2626; transform: scale(1.04); }
     .link-caption { font-size: 11px; color: #6b7280; text-align: center; margin-top: 3px; }
@@ -152,6 +154,14 @@
       if (idx !== -1) state.projects[idx] = newName;
       state.logs[newName] = state.logs[oldName] || [];
       delete state.logs[oldName];
+      if (state.linkTurns && state.linkTurns[oldName]) {
+        state.linkTurns[newName] = state.linkTurns[oldName];
+        delete state.linkTurns[oldName];
+      }
+      if (state.activeLinks && state.activeLinks[oldName]) {
+        state.activeLinks[newName] = state.activeLinks[oldName];
+        delete state.activeLinks[oldName];
+      }
       state.currentProject = newName;
       save(); initProjects(); renderAll();
     }
@@ -162,6 +172,8 @@
       if (!confirm("Xóa hẳn dự án '" + target + "' và toàn bộ lịch sử của nó?")) return;
       state.projects = state.projects.filter(function(p) { return p !== target; });
       delete state.logs[target];
+      if (state.linkTurns) delete state.linkTurns[target];
+      if (state.activeLinks) delete state.activeLinks[target];
       state.currentProject = state.projects[0];
       selectedFrom = null;
       save(); initProjects(); renderAll();
@@ -206,6 +218,7 @@
     function renderGrid() {
       gridEl.textContent = "";
       var turns = projectLinkTurns();
+      var activeLinkId = state.activeLinks && state.activeLinks[state.currentProject];
       var gptClaude = ALL_LINKS.filter(function(x) { return x.left.indexOf("gpt-") === 0; });
       var c1c2 = ALL_LINKS.filter(function(x) { return x.left.indexOf("c1-") === 0; });
 
@@ -215,24 +228,24 @@
         heading.textContent = title + " (" + links.length + " liên kết)";
         gridEl.appendChild(heading);
         links.forEach(function(link) {
-          // Mặc định đầu trái đang sáng; sau mỗi lần bấm chỉ đảo trạng thái của dòng đó.
-          var activeId = turns[link.id] || link.left;
+          var isActiveLink = activeLinkId === link.id;
+          var activeId = isActiveLink ? turns[link.id] : null;
           var row = document.createElement("div");
-          row.className = "link-row";
+          row.className = "link-row" + (isActiveLink ? " selected-link" : "");
 
           var left = document.createElement("div");
-          left.className = "link-endpoint" + (activeId === link.left ? " active" : "");
-          left.textContent = (activeId === link.left ? "🔴 ĐANG SÁNG · " : "") + nodeName(link.left);
+          left.className = "link-endpoint" + (isActiveLink && activeId === link.left ? " active" : "");
+          left.textContent = (isActiveLink && activeId === link.left ? "🔴 ĐANG SÁNG · " : "") + nodeName(link.left);
 
           var right = document.createElement("div");
-          right.className = "link-endpoint" + (activeId === link.right ? " active" : "");
-          right.textContent = (activeId === link.right ? "🔴 ĐANG SÁNG · " : "") + nodeName(link.right);
+          right.className = "link-endpoint" + (isActiveLink && activeId === link.right ? " active" : "");
+          right.textContent = (isActiveLink && activeId === link.right ? "🔴 ĐANG SÁNG · " : "") + nodeName(link.right);
 
           var switchBtn = document.createElement("button");
           switchBtn.className = "link-switch";
           switchBtn.type = "button";
-          switchBtn.title = "Chuyển lượt giữa hai công cụ trong liên kết này";
-          switchBtn.setAttribute("aria-label", "Chuyển lượt: " + nodeName(link.left) + " và " + nodeName(link.right));
+          switchBtn.title = isActiveLink ? "Đảo lượt trong liên kết đang chọn" : "Chọn liên kết này và chuyển lượt";
+          switchBtn.setAttribute("aria-label", "Chọn/chuyển lượt: " + nodeName(link.left) + " và " + nodeName(link.right));
           switchBtn.textContent = "↔";
           switchBtn.onclick = function() { switchLink(link); };
 
@@ -246,17 +259,31 @@
       renderSection("ChatGPT ↔ Claude", gptClaude);
       renderSection("Claude chính ↔ Claude phụ", c1c2);
 
-      turnEl.className = "turn-bar";
-      turnEl.textContent = "21 liên kết độc lập · Bấm mũi tên ở dòng muốn chuyển. Mỗi lần bấm chỉ đổi sáng/tắt trong đúng liên kết đó.";
-      statusEl.textContent = "🔴 Đầu đang sáng là bên đang giữ lượt. Bấm mũi tên giữa hai đầu để chuyển sang bên còn lại và tự ghi nhật ký.";
+      turnEl.className = "turn-bar" + (activeLinkId ? "" : " none");
+      turnEl.textContent = activeLinkId
+        ? "Đang chọn 1 liên kết · Chỉ liên kết này có một đầu sáng. Bấm mũi tên để chuyển lượt."
+        : "Chưa chọn liên kết · Bấm mũi tên ở một dòng để bắt đầu lượt làm việc.";
+      statusEl.textContent = activeLinkId
+        ? "🔴 Chỉ một liên kết đang được kích hoạt. Các liên kết còn lại ở trạng thái chờ."
+        : "Chưa có liên kết nào được kích hoạt.";
       statusEl.style.background = "#eff6ff";
       statusEl.style.color = "#1e40af";
     }
 
     function switchLink(link) {
       var turns = projectLinkTurns();
-      var fromId = turns[link.id] || link.left;
-      var toId = fromId === link.left ? link.right : link.left;
+      var activeLinks = state.activeLinks || (state.activeLinks = {});
+      var fromId;
+      var toId;
+      if (activeLinks[state.currentProject] === link.id) {
+        fromId = turns[link.id] || link.left;
+        toId = fromId === link.left ? link.right : link.left;
+      } else {
+        // Chọn liên kết mới: chỉ dòng này được kích hoạt; một lần bấm chuyển lượt sang đầu bên phải.
+        fromId = link.left;
+        toId = link.right;
+        activeLinks[state.currentProject] = link.id;
+      }
       turns[link.id] = toId;
       save();
       addLog(fromId, toId);
