@@ -11,7 +11,18 @@
     select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
     button { cursor: pointer; border-radius: 8px; font-weight: 600; transition: all 0.15s; }
     .btn-small { padding: 7px 10px; background: #e5e7eb; color: #111827; border: none; font-size: 13px; }
-    .machines-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; align-items: start; }
+    .machines-wrapper { display: block; margin-top: 12px; }
+    .link-section { margin-top: 16px; }
+    .links-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .links-heading { font-size: 15px; font-weight: 800; margin: 0 0 8px; padding: 9px 11px; border-radius: 8px; background: #f3f4f6; border-left: 4px solid #64748b; }
+    .link-row { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) 42px minmax(0,1fr); align-items: center; gap: 6px; padding: 7px; background: #fff; border: 1px solid #e5e7eb; border-radius: 9px; }
+    .link-endpoint { overflow-wrap: anywhere; min-width: 0; padding: 9px 5px; border: 1px solid #d1d5db; border-radius: 7px; background: #f8fafc; color: #64748b; text-align: center; font-size: 12px; line-height: 1.3; font-weight: 650; }
+    .link-endpoint.active { background: #fee2e2; border: 2px solid #dc2626; color: #991b1b; box-shadow: 0 0 0 2px rgba(220,38,38,.08); }
+    .link-row.selected-link { border: 2px solid #dc2626; background: #fffafa; }
+    .link-row:not(.selected-link) .link-endpoint { opacity: .62; }
+    .link-switch { justify-self: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #1f2937; color: #fff; font-size: 19px; padding: 0; }
+    .link-switch:hover { background: #dc2626; }
+    @media (max-width: 650px) { .links-list { grid-template-columns: 1fr; } }
     .side-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #f9fafb; }\n    .links-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
     .link-row { display: grid; grid-template-columns: minmax(0,1fr) 48px minmax(0,1fr); align-items: center; gap: 7px; padding: 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; }
     .link-endpoint { min-width: 0; padding: 10px 8px; border: 1px solid #d1d5db; border-radius: 8px; background: #f3f4f6; color: #6b7280; text-align: center; font-size: 13px; font-weight: 700; }
@@ -223,10 +234,16 @@
       var c1c2 = ALL_LINKS.filter(function(x) { return x.left.indexOf("c1-") === 0; });
 
       function renderSection(title, links) {
+        var section = document.createElement("section");
+        section.className = "link-section";
         var heading = document.createElement("div");
         heading.className = "links-heading";
         heading.textContent = title + " (" + links.length + " liên kết)";
-        gridEl.appendChild(heading);
+        var linkList = document.createElement("div");
+        linkList.className = "links-list";
+        section.appendChild(heading);
+        section.appendChild(linkList);
+        gridEl.appendChild(section);
         links.forEach(function(link) {
           var isActiveLink = activeLinkId === link.id;
           var activeId = isActiveLink ? turns[link.id] : null;
@@ -252,7 +269,7 @@
           row.appendChild(left);
           row.appendChild(switchBtn);
           row.appendChild(right);
-          gridEl.appendChild(row);
+          linkList.appendChild(row);
         });
       }
 
@@ -261,8 +278,8 @@
 
       turnEl.className = "turn-bar" + (activeLinkId ? "" : " none");
       turnEl.textContent = activeLinkId
-        ? "Đang chọn 1 liên kết · Chỉ liên kết này có một đầu sáng. Bấm mũi tên để chuyển lượt."
-        : "Chưa chọn liên kết · Bấm mũi tên ở một dòng để bắt đầu lượt làm việc.";
+        ? "Đang kích hoạt 1/21 liên kết · Bấm mũi tên trên chính dòng đó để đổi lượt."
+        : "Chưa kích hoạt liên kết · Bấm mũi tên ở dòng muốn sử dụng.";
       statusEl.textContent = activeLinkId
         ? "🔴 Chỉ một liên kết đang được kích hoạt. Các liên kết còn lại ở trạng thái chờ."
         : "Chưa có liên kết nào được kích hoạt.";
