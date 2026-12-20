@@ -12,7 +12,15 @@
     button { cursor: pointer; border-radius: 8px; font-weight: 600; transition: all 0.15s; }
     .btn-small { padding: 7px 10px; background: #e5e7eb; color: #111827; border: none; font-size: 13px; }
     .machines-wrapper { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; align-items: start; }
-    .side-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #f9fafb; }
+    .side-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #f9fafb; }\n    .links-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+    .link-row { display: grid; grid-template-columns: minmax(0,1fr) 48px minmax(0,1fr); align-items: center; gap: 7px; padding: 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; }
+    .link-endpoint { min-width: 0; padding: 10px 8px; border: 1px solid #d1d5db; border-radius: 8px; background: #f3f4f6; color: #6b7280; text-align: center; font-size: 13px; font-weight: 700; }
+    .link-endpoint.active { background: #fee2e2; border: 2px solid #dc2626; color: #991b1b; box-shadow: 0 0 0 2px rgba(220,38,38,.10); }
+    .link-switch { width: 44px; height: 40px; border: 0; border-radius: 999px; background: #1f2937; color: #fff; font-size: 20px; }
+    .link-switch:hover { background: #dc2626; transform: scale(1.04); }
+    .link-caption { font-size: 11px; color: #6b7280; text-align: center; margin-top: 3px; }
+    .links-heading { font-size: 15px; font-weight: 800; margin: 12px 0 6px; }
+    @media (max-width: 520px) { .link-row { grid-template-columns: minmax(0,1fr) 40px minmax(0,1fr); gap: 4px; padding: 6px; } .link-endpoint { font-size: 11px; padding: 9px 4px; } .link-switch { width: 38px; height: 38px; } }
     .side-col.gpt { border-top: 4px solid #10a37f; }
     .side-col.claude { border-top: 4px solid #d97706; }
     .side-title { font-weight: 800; font-size: 16px; margin: 2px 2px 8px; }
@@ -100,7 +108,7 @@
       return st;
     }
     var state = loadState();
-    var selectedFrom = null; // id công cụ
+    var selectedFrom = null; // giữ tương thích dữ liệu phiên bản cũ
     var projectEl = document.getElementById("project");
     var listEl = document.getElementById("list");
     var gridEl = document.getElementById("machinesGrid");
@@ -167,75 +175,91 @@
       }
     }
 
-    function currentTurn() {
-      var logs = state.logs[state.currentProject] || [];
-      return logs.length ? logs[0] : null;
+    // Tạo mọi liên kết hai đầu: ChatGPT (2) ↔ Claude chính/phụ (6),
+    // cộng Claude chính (3) ↔ Claude phụ (3). Mỗi dòng có trạng thái độc lập.
+    function getLinks() {
+      var gptNodes = SIDES[0].groups[0].nodes;
+      var c1Nodes = SIDES[1].groups[0].nodes;
+      var c2Nodes = SIDES[1].groups[1].nodes;
+      var links = [];
+      gptNodes.forEach(function(a) {
+        c1Nodes.concat(c2Nodes).forEach(function(b) {
+          links.push({ id: a.id + "__" + b.id, left: a.id, right: b.id });
+        });
+      });
+      c1Nodes.forEach(function(a) {
+        c2Nodes.forEach(function(b) {
+          links.push({ id: a.id + "__" + b.id, left: a.id, right: b.id });
+        });
+      });
+      return links;
+    }
+    var ALL_LINKS = getLinks();
+
+    function projectLinkTurns() {
+      if (!state.linkTurns) state.linkTurns = {};
+      var p = state.currentProject;
+      if (!state.linkTurns[p]) state.linkTurns[p] = {};
+      return state.linkTurns[p];
     }
 
     function renderGrid() {
       gridEl.textContent = "";
-      var last = currentTurn();
-      var turnId = last && last.to ? last.to : null;
+      var turns = projectLinkTurns();
+      var gptClaude = ALL_LINKS.filter(function(x) { return x.left.indexOf("gpt-") === 0; });
+      var c1c2 = ALL_LINKS.filter(function(x) { return x.left.indexOf("c1-") === 0; });
 
-      SIDES.forEach(function(side) {
-        var col = document.createElement("div");
-        col.className = "side-col " + side.key;
-        var t = document.createElement("div");
-        t.className = "side-title"; t.textContent = side.title;
-        col.appendChild(t);
+      function renderSection(title, links) {
+        var heading = document.createElement("div");
+        heading.className = "links-heading";
+        heading.textContent = title + " (" + links.length + " liên kết)";
+        gridEl.appendChild(heading);
+        links.forEach(function(link) {
+          // Mặc định đầu trái đang sáng; sau mỗi lần bấm chỉ đảo trạng thái của dòng đó.
+          var activeId = turns[link.id] || link.left;
+          var row = document.createElement("div");
+          row.className = "link-row";
 
-        side.groups.forEach(function(g) {
-          var box = document.createElement("div");
-          box.className = "group";
-          var header = document.createElement("div");
-          header.className = "machine-header";
-          var title = document.createElement("span");
-          title.textContent = state.groupNames[g.key];
-          var edit = document.createElement("span");
-          edit.className = "edit-name"; edit.textContent = "Đổi tên";
-          edit.onclick = function() { renameGroup(g.key); };
-          header.appendChild(title); header.appendChild(edit);
-          if (side.groups.length > 1) box.appendChild(header);
+          var left = document.createElement("div");
+          left.className = "link-endpoint" + (activeId === link.left ? " active" : "");
+          left.textContent = (activeId === link.left ? "🔴 ĐANG SÁNG · " : "") + nodeName(link.left);
 
-          var list = document.createElement("div");
-          list.className = "nodes-list";
-          g.nodes.forEach(function(node) {
-            var isFrom = selectedFrom === node.id;
-            var isTurn = !selectedFrom && turnId === node.id;
-            var btn = document.createElement("button");
-            btn.className = "node-btn" + (isFrom ? " selected-from" : isTurn ? " turn" : "");
-            btn.textContent = (isFrom ? "📤 RA: " : isTurn ? "⏳ ĐẾN LƯỢT: " : "") + node.label;
-            btn.onclick = function() { handleNodeClick(node.id); };
-            list.appendChild(btn);
-          });
-          box.appendChild(list);
-          col.appendChild(box);
+          var right = document.createElement("div");
+          right.className = "link-endpoint" + (activeId === link.right ? " active" : "");
+          right.textContent = (activeId === link.right ? "🔴 ĐANG SÁNG · " : "") + nodeName(link.right);
+
+          var switchBtn = document.createElement("button");
+          switchBtn.className = "link-switch";
+          switchBtn.type = "button";
+          switchBtn.title = "Chuyển lượt giữa hai công cụ trong liên kết này";
+          switchBtn.setAttribute("aria-label", "Chuyển lượt: " + nodeName(link.left) + " và " + nodeName(link.right));
+          switchBtn.textContent = "↔";
+          switchBtn.onclick = function() { switchLink(link); };
+
+          row.appendChild(left);
+          row.appendChild(switchBtn);
+          row.appendChild(right);
+          gridEl.appendChild(row);
         });
-        gridEl.appendChild(col);
-      });
-
-      if (last) {
-        turnEl.className = "turn-bar";
-        turnEl.textContent = "⏳ Đến lượt: " + endpoint(last, "to").full + " (đang giữ bản cuối)";
-      } else {
-        turnEl.className = "turn-bar none";
-        turnEl.textContent = "Chưa có lượt nào cho dự án này.";
       }
 
-      if (!selectedFrom) {
-        statusEl.textContent = "👉 Bước 1: Bấm công cụ vừa xuất kết quả (RA)";
-        statusEl.style.background = "#eff6ff"; statusEl.style.color = "#1e40af";
-      } else {
-        statusEl.textContent = "📤 Ra từ " + nodeName(selectedFrom) + " ➔ Bước 2: Bấm công cụ nhận (VÀO). Bấm lại ô vàng để huỷ.";
-        statusEl.style.background = "#fef3c7"; statusEl.style.color = "#92400e";
-      }
+      renderSection("ChatGPT ↔ Claude", gptClaude);
+      renderSection("Claude chính ↔ Claude phụ", c1c2);
+
+      turnEl.className = "turn-bar";
+      turnEl.textContent = "21 liên kết độc lập · Bấm mũi tên ở dòng muốn chuyển. Mỗi lần bấm chỉ đổi sáng/tắt trong đúng liên kết đó.";
+      statusEl.textContent = "🔴 Đầu đang sáng là bên đang giữ lượt. Bấm mũi tên giữa hai đầu để chuyển sang bên còn lại và tự ghi nhật ký.";
+      statusEl.style.background = "#eff6ff";
+      statusEl.style.color = "#1e40af";
     }
 
-    function handleNodeClick(id) {
-      if (!selectedFrom) selectedFrom = id;
-      else if (selectedFrom === id) selectedFrom = null;
-      else { addLog(selectedFrom, id); selectedFrom = null; }
-      renderGrid();
+    function switchLink(link) {
+      var turns = projectLinkTurns();
+      var fromId = turns[link.id] || link.left;
+      var toId = fromId === link.left ? link.right : link.left;
+      turns[link.id] = toId;
+      save();
+      addLog(fromId, toId);
     }
 
     function addProject() {
