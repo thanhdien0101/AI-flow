@@ -27,6 +27,11 @@
     button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     @media (hover: hover) { .link-switch:hover { background: #dc2626; } .link-endpoint:hover { border-color: #dc2626; } }
     @media (max-width: 520px) { .link-row { grid-template-columns: 20px minmax(0,1fr) 38px minmax(0,1fr); gap: 4px; padding: 6px; } .link-endpoint { font-size: 12px; padding: 9px 3px; } .link-switch { width: 36px; height: 36px; } }
+    .turn-wrap { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
+    .turn-wrap .turn-bar { flex: 1; margin-bottom: 0; }
+    .undo-btn { flex: 0 0 auto; padding: 0 12px; border: 2px solid #d1d5db; background: #fff; color: #111827; font-size: 14px; }
+    .undo-btn:disabled { opacity: .35; }
+    @media (max-width: 430px) { .links-list { gap: 14px; } .link-endpoint { padding: 13px 3px; } }
     .turn-bar, .status-bar { min-height: 64px; box-sizing: border-box; display: flex; align-items: center; }
     .side-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #f9fafb; }
     .side-col.gpt { border-top: 4px solid #10a37f; }
@@ -75,7 +80,7 @@
     <div class="row">
       <input id="note" style="flex:1;" placeholder="(Tùy chọn) Ghi chú trước khi bấm..." />
     </div>
-    <div id="turnBar" class="turn-bar none"></div>
+    <div class="turn-wrap"><div id="turnBar" class="turn-bar none"></div><button id="undoBtn" class="undo-btn" type="button" onclick="undoLast()">↶ Hoàn tác</button></div>
     <div id="statusBar" class="status-bar"></div>
     <div class="machines-wrapper" id="machinesGrid"></div>
   </div>
@@ -248,12 +253,12 @@
             var row = document.createElement("div"); row.className = "link-row"; row.dataset.link = link.id;
             var no = document.createElement("div"); no.className = "link-no"; no.textContent = link.no;
             var left = document.createElement("button"); left.type = "button"; left.className = "link-endpoint";
-            left.onclick = function(e) { e.stopPropagation(); setTurn(link, link.left); };
+            left.onclick = function(e) { e.stopPropagation(); if (tapOk(e, left)) setTurn(link, link.left); };
             var sw = document.createElement("button"); sw.type = "button"; sw.className = "link-switch"; sw.textContent = "↔";
             sw.setAttribute("aria-label", "Đảo lượt cặp " + link.no);
-            sw.onclick = function(e) { e.stopPropagation(); toggleLink(link); };
+            sw.onclick = function(e) { e.stopPropagation(); if (tapOk(e, sw)) toggleLink(link); };
             var right = document.createElement("button"); right.type = "button"; right.className = "link-endpoint";
-            right.onclick = function(e) { e.stopPropagation(); setTurn(link, link.right); };
+            right.onclick = function(e) { e.stopPropagation(); if (tapOk(e, right)) setTurn(link, link.right); };
             row.appendChild(no); row.appendChild(left); row.appendChild(sw); row.appendChild(right);
             list.appendChild(row);
             ROW_EL[link.id] = { row: row, left: left, right: right, sw: sw };
@@ -289,24 +294,47 @@
         turnEl.className = "turn-bar none";
         turnEl.textContent = "Chưa chọn cặp nào.";
       }
-      statusEl.textContent = "Bấm vào TÊN bên phải trả lời tiếp theo (tên đó sáng đỏ). Nút ↔ đảo lượt trong cặp.";
+      var lg = state.logs[state.currentProject] || [];
+      document.getElementById("undoBtn").disabled = !(lg[0] && lg[0].prev);
+      statusEl.textContent = "Bấm vào TÊN bên phải trả lời tiếp theo (tên đó sáng đỏ). Nút ↔ đảo lượt. Bấm nhầm thì bấm ↶ Hoàn tác.";
       statusEl.style.background = "#eff6ff";
       statusEl.style.color = "#1e40af";
+    }
+
+    // Chống bấm nhầm trên điện thoại: chỉ nhận khi nhấc tay đúng nút đã chạm,
+    // ngón tay không trượt (đang cuộn), và không phải lần chạm để đóng bàn phím.
+    var touchStart = null;
+    gridEl.addEventListener("pointerdown", function(e) {
+      var noteFocused = document.activeElement && document.activeElement.id === "note";
+      touchStart = { el: e.target.closest("button"), x: e.clientX, y: e.clientY, kb: noteFocused };
+      if (noteFocused) document.activeElement.blur();
+    }, true);
+    function tapOk(e, btn) {
+      if (e.detail === 0) return true; // bấm bằng bàn phím
+      var t = touchStart; touchStart = null;
+      if (!t || t.el !== btn) return false;
+      if (Math.abs(e.clientX - t.x) > 12 || Math.abs(e.clientY - t.y) > 12) return false;
+      if (t.kb) { statusEl.textContent = "Đã đóng bàn phím. Bấm lại dòng muốn chọn."; return false; }
+      return true;
     }
 
     function flash(link) {
       var r = ROW_EL[link.id] && ROW_EL[link.id].row;
       if (!r) return;
       r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash");
+      r.addEventListener("animationend", function() { r.classList.remove("flash"); }, { once: true });
+      setTimeout(function() { r.classList.remove("flash"); }, 800);
     }
 
     // Đặt lượt cho đúng đầu được bấm (đầu đó là bên phải trả lời tiếp theo).
+    var pendingPrev = null;
     function setTurn(link, toId) {
       var turns = projectLinkTurns();
       var activeLinks = state.activeLinks || (state.activeLinks = {});
       var wasActive = activeLinks[state.currentProject] === link.id;
       if (wasActive && turns[link.id] === toId) { flash(link); return; }
       var fromId = toId === link.left ? link.right : link.left;
+      pendingPrev = { active: activeLinks[state.currentProject] || null, link: link.id, turn: turns[link.id] || null };
       activeLinks[state.currentProject] = link.id;
       turns[link.id] = toId;
       save();
@@ -337,9 +365,24 @@
       if (!state.logs[p]) state.logs[p] = [];
       var now = new Date();
       var timeStr = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + " " + now.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
-      state.logs[p].unshift({ id: Date.now(), time: timeStr, from: fromId, to: toId, note: noteInp.value.trim() });
+      state.logs[p].unshift({ id: Date.now(), time: timeStr, from: fromId, to: toId, note: noteInp.value.trim(), prev: pendingPrev });
+      pendingPrev = null;
       noteInp.value = "";
       save(); renderLogs();
+    }
+
+    function undoLast() {
+      var logs = state.logs[state.currentProject] || [];
+      var last = logs[0];
+      if (!last || !last.prev) return;
+      var turns = projectLinkTurns();
+      var activeLinks = state.activeLinks || (state.activeLinks = {});
+      if (last.prev.active) activeLinks[state.currentProject] = last.prev.active; else delete activeLinks[state.currentProject];
+      if (last.prev.turn) turns[last.prev.link] = last.prev.turn; else delete turns[last.prev.link];
+      logs.shift();
+      save(); renderAll();
+      var a = activeLinks[state.currentProject];
+      if (a && LINK_BY_ID[a]) flash(LINK_BY_ID[a]);
     }
 
     function deleteLog(id) {
