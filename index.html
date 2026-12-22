@@ -13,27 +13,22 @@
     .btn-small { padding: 7px 10px; background: #e5e7eb; color: #111827; border: none; font-size: 13px; }
     .machines-wrapper { display: block; margin-top: 12px; }
     .link-section { margin-top: 16px; }
-    .links-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-    .links-heading { font-size: 15px; font-weight: 800; margin: 0 0 8px; padding: 9px 11px; border-radius: 8px; background: #f3f4f6; border-left: 4px solid #64748b; }
-    .link-row { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr) 42px minmax(0,1fr); align-items: center; gap: 6px; padding: 7px; background: #fff; border: 1px solid #e5e7eb; border-radius: 9px; }
-    .link-endpoint { overflow-wrap: anywhere; min-width: 0; padding: 9px 5px; border: 1px solid #d1d5db; border-radius: 7px; background: #f8fafc; color: #64748b; text-align: center; font-size: 12px; line-height: 1.3; font-weight: 650; }
-    .link-endpoint.active { background: #fee2e2; border: 2px solid #dc2626; color: #991b1b; box-shadow: 0 0 0 2px rgba(220,38,38,.08); }
+    .links-heading { font-size: 15px; font-weight: 800; margin: 0 0 4px; padding: 9px 11px; border-radius: 8px; background: #f3f4f6; border-left: 4px solid #64748b; }
+    .links-sub { font-size: 12px; font-weight: 700; color: #6b7280; margin: 10px 2px 5px; }
+    .links-list { display: flex; flex-direction: column; gap: 8px; }
+    .link-row { display: grid; grid-template-columns: 26px minmax(0,1fr) 44px minmax(0,1fr); align-items: center; gap: 6px; padding: 7px; background: #fff; border: 2px solid #e5e7eb; border-radius: 10px; }
+    .link-no { font-size: 12px; font-weight: 800; color: #9ca3af; text-align: center; }
+    .link-endpoint { min-width: 0; overflow-wrap: anywhere; padding: 10px 6px; border: 2px solid #d1d5db; border-radius: 8px; background: #f8fafc; color: #475569; text-align: center; font-size: 13px; line-height: 1.3; font-weight: 650; }
+    .link-endpoint.active { background: #dc2626; border-color: #dc2626; color: #fff; }
     .link-row.selected-link { border: 2px solid #dc2626; background: #fffafa; }
-    .link-row:not(.selected-link) .link-endpoint { opacity: .62; }
-    .link-switch { justify-self: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #1f2937; color: #fff; font-size: 19px; padding: 0; }
-    .link-switch:hover { background: #dc2626; }
-    @media (max-width: 650px) { .links-list { grid-template-columns: 1fr; } }
-    .side-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #f9fafb; }\n    .links-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
-    .link-row { display: grid; grid-template-columns: minmax(0,1fr) 48px minmax(0,1fr); align-items: center; gap: 7px; padding: 8px; background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; }
-    .link-endpoint { min-width: 0; padding: 10px 8px; border: 1px solid #d1d5db; border-radius: 8px; background: #f3f4f6; color: #6b7280; text-align: center; font-size: 13px; font-weight: 700; }
-    .link-endpoint.active { background: #fee2e2; border: 2px solid #dc2626; color: #991b1b; box-shadow: 0 0 0 2px rgba(220,38,38,.10); }
-    .link-row.selected-link { border: 2px solid #dc2626; background: #fffafa; }
-    .link-row:not(.selected-link) .link-endpoint { opacity: .58; }
-    .link-switch { width: 44px; height: 40px; border: 0; border-radius: 999px; background: #1f2937; color: #fff; font-size: 20px; }
-    .link-switch:hover { background: #dc2626; transform: scale(1.04); }
-    .link-caption { font-size: 11px; color: #6b7280; text-align: center; margin-top: 3px; }
-    .links-heading { font-size: 15px; font-weight: 800; margin: 12px 0 6px; }
-    @media (max-width: 520px) { .link-row { grid-template-columns: minmax(0,1fr) 40px minmax(0,1fr); gap: 4px; padding: 6px; } .link-endpoint { font-size: 11px; padding: 9px 4px; } .link-switch { width: 38px; height: 38px; } }
+    .link-row.flash { animation: flash .6s ease-out; }
+    @keyframes flash { from { box-shadow: 0 0 0 6px rgba(220,38,38,.35); } to { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
+    .link-switch { justify-self: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #1f2937; color: #fff; font-size: 19px; padding: 0; }
+    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    @media (hover: hover) { .link-switch:hover { background: #dc2626; } .link-endpoint:hover { border-color: #dc2626; } }
+    @media (max-width: 520px) { .link-row { grid-template-columns: 20px minmax(0,1fr) 38px minmax(0,1fr); gap: 4px; padding: 6px; } .link-endpoint { font-size: 12px; padding: 9px 3px; } .link-switch { width: 36px; height: 36px; } }
+    .turn-bar, .status-bar { min-height: 64px; box-sizing: border-box; display: flex; align-items: center; }
+    .side-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #f9fafb; }
     .side-col.gpt { border-top: 4px solid #10a37f; }
     .side-col.claude { border-top: 4px solid #d97706; }
     .side-title { font-weight: 800; font-size: 16px; margin: 2px 2px 8px; }
@@ -198,26 +193,28 @@
       }
     }
 
-    // Tạo mọi liên kết hai đầu: ChatGPT (2) ↔ Claude chính/phụ (6),
-    // cộng Claude chính (3) ↔ Claude phụ (3). Mỗi dòng có trạng thái độc lập.
-    function getLinks() {
-      var gptNodes = SIDES[0].groups[0].nodes;
-      var c1Nodes = SIDES[1].groups[0].nodes;
-      var c2Nodes = SIDES[1].groups[1].nodes;
-      var links = [];
-      gptNodes.forEach(function(a) {
-        c1Nodes.concat(c2Nodes).forEach(function(b) {
-          links.push({ id: a.id + "__" + b.id, left: a.id, right: b.id });
-        });
-      });
-      c1Nodes.forEach(function(a) {
-        c2Nodes.forEach(function(b) {
-          links.push({ id: a.id + "__" + b.id, left: a.id, right: b.id });
-        });
-      });
-      return links;
+    // Mọi cặp giữa 8 công cụ = C(8,2) = 28, chia 3 nhóm, không trùng:
+    //  A. ChatGPT ↔ Claude: 2 × 6 = 12
+    //  B. Claude chính ↔ Claude phụ: 3 × 3 = 9
+    //  C. Cùng một tài khoản (chuyển Chat ↔ Code): 1 + 3 + 3 = 7
+    // Thứ tự: ChatGPT trước Claude, chính trước phụ, Chat → Code web → Code desktop.
+    var GPT = SIDES[0].groups[0].nodes, C1 = SIDES[1].groups[0].nodes, C2 = SIDES[1].groups[1].nodes;
+    function cross(xs, ys) { var r = []; xs.forEach(function(a) { ys.forEach(function(b) { r.push([a.id, b.id]); }); }); return r; }
+    function within(xs) { var r = []; for (var i = 0; i < xs.length; i++) for (var j = i + 1; j < xs.length; j++) r.push([xs[i].id, xs[j].id]); return r; }
+    function sectionDefs() {
+      var n = state.groupNames;
+      return [
+        { title: n.gpt + " ↔ Claude", subs: GPT.map(function(g) { return { title: nodeName(g.id) + " với…", pairs: cross([g], C1.concat(C2)) }; }) },
+        { title: n.c1 + " ↔ " + n.c2, subs: C1.map(function(a) { return { title: nodeName(a.id) + " với…", pairs: cross([a], C2) }; }) },
+        { title: "Cùng một tài khoản (Chat ↔ Code)", subs: [
+          { title: n.gpt, pairs: within(GPT) }, { title: n.c1, pairs: within(C1) }, { title: n.c2, pairs: within(C2) } ] }
+      ];
     }
-    var ALL_LINKS = getLinks();
+    var ALL_LINKS = [];
+    sectionDefs().forEach(function(sec) { sec.subs.forEach(function(sub) { sub.pairs.forEach(function(pr) {
+      ALL_LINKS.push({ id: pr[0] + "__" + pr[1], left: pr[0], right: pr[1], no: ALL_LINKS.length + 1 });
+    }); }); });
+    var LINK_BY_ID = {}; ALL_LINKS.forEach(function(l) { LINK_BY_ID[l.id] = l; });
 
     function projectLinkTurns() {
       if (!state.linkTurns) state.linkTurns = {};
@@ -226,84 +223,102 @@
       return state.linkTurns[p];
     }
 
-    function renderGrid() {
+    // Lưới dựng MỘT lần; mỗi lần bấm chỉ đổi class/chữ tại chỗ, không xoá dựng lại,
+    // nên trang không nhảy và nút dưới ngón tay không bị thay bằng nút khác.
+    var ROW_EL = {};
+    var builtFor = null;
+    function buildGrid() {
       gridEl.textContent = "";
-      var turns = projectLinkTurns();
-      var activeLinkId = state.activeLinks && state.activeLinks[state.currentProject];
-      var gptClaude = ALL_LINKS.filter(function(x) { return x.left.indexOf("gpt-") === 0; });
-      var c1c2 = ALL_LINKS.filter(function(x) { return x.left.indexOf("c1-") === 0; });
-
-      function renderSection(title, links) {
+      ROW_EL = {};
+      var linkIdx = 0;
+      sectionDefs().forEach(function(sec) {
+        var count = 0; sec.subs.forEach(function(s) { count += s.pairs.length; });
         var section = document.createElement("section");
         section.className = "link-section";
         var heading = document.createElement("div");
         heading.className = "links-heading";
-        heading.textContent = title + " (" + links.length + " liên kết)";
-        var linkList = document.createElement("div");
-        linkList.className = "links-list";
+        heading.textContent = sec.title + " (" + count + " cặp)";
         section.appendChild(heading);
-        section.appendChild(linkList);
-        gridEl.appendChild(section);
-        links.forEach(function(link) {
-          var isActiveLink = activeLinkId === link.id;
-          var activeId = isActiveLink ? turns[link.id] : null;
-          var row = document.createElement("div");
-          row.className = "link-row" + (isActiveLink ? " selected-link" : "");
-
-          var left = document.createElement("div");
-          left.className = "link-endpoint" + (isActiveLink && activeId === link.left ? " active" : "");
-          left.textContent = (isActiveLink && activeId === link.left ? "🔴 ĐANG SÁNG · " : "") + nodeName(link.left);
-
-          var right = document.createElement("div");
-          right.className = "link-endpoint" + (isActiveLink && activeId === link.right ? " active" : "");
-          right.textContent = (isActiveLink && activeId === link.right ? "🔴 ĐANG SÁNG · " : "") + nodeName(link.right);
-
-          var switchBtn = document.createElement("button");
-          switchBtn.className = "link-switch";
-          switchBtn.type = "button";
-          switchBtn.title = isActiveLink ? "Đảo lượt trong liên kết đang chọn" : "Chọn liên kết này và chuyển lượt";
-          switchBtn.setAttribute("aria-label", "Chọn/chuyển lượt: " + nodeName(link.left) + " và " + nodeName(link.right));
-          switchBtn.textContent = "↔";
-          switchBtn.onclick = function() { switchLink(link); };
-
-          row.appendChild(left);
-          row.appendChild(switchBtn);
-          row.appendChild(right);
-          linkList.appendChild(row);
+        sec.subs.forEach(function(sub) {
+          var st = document.createElement("div"); st.className = "links-sub"; st.textContent = sub.title;
+          var list = document.createElement("div"); list.className = "links-list";
+          section.appendChild(st); section.appendChild(list);
+          sub.pairs.forEach(function() {
+            var link = ALL_LINKS[linkIdx++];
+            var row = document.createElement("div"); row.className = "link-row"; row.dataset.link = link.id;
+            var no = document.createElement("div"); no.className = "link-no"; no.textContent = link.no;
+            var left = document.createElement("button"); left.type = "button"; left.className = "link-endpoint";
+            left.onclick = function(e) { e.stopPropagation(); setTurn(link, link.left); };
+            var sw = document.createElement("button"); sw.type = "button"; sw.className = "link-switch"; sw.textContent = "↔";
+            sw.setAttribute("aria-label", "Đảo lượt cặp " + link.no);
+            sw.onclick = function(e) { e.stopPropagation(); toggleLink(link); };
+            var right = document.createElement("button"); right.type = "button"; right.className = "link-endpoint";
+            right.onclick = function(e) { e.stopPropagation(); setTurn(link, link.right); };
+            row.appendChild(no); row.appendChild(left); row.appendChild(sw); row.appendChild(right);
+            list.appendChild(row);
+            ROW_EL[link.id] = { row: row, left: left, right: right, sw: sw };
+          });
         });
+        gridEl.appendChild(section);
+      });
+      builtFor = JSON.stringify(state.groupNames);
+    }
+
+    function renderGrid() {
+      if (builtFor !== JSON.stringify(state.groupNames)) buildGrid();
+      var turns = projectLinkTurns();
+      var activeLinkId = state.activeLinks && state.activeLinks[state.currentProject];
+      if (activeLinkId && !LINK_BY_ID[activeLinkId]) activeLinkId = null;
+      ALL_LINKS.forEach(function(link) {
+        var el = ROW_EL[link.id];
+        var isActive = activeLinkId === link.id;
+        var lit = isActive ? turns[link.id] : null;
+        el.row.classList.toggle("selected-link", isActive);
+        el.left.classList.toggle("active", lit === link.left);
+        el.right.classList.toggle("active", lit === link.right);
+        el.left.textContent = nodeName(link.left);
+        el.right.textContent = nodeName(link.right);
+        el.sw.title = isActive ? "Đảo lượt trong cặp này" : "Chọn cặp này";
+      });
+
+      if (activeLinkId) {
+        var l = LINK_BY_ID[activeLinkId];
+        turnEl.className = "turn-bar";
+        turnEl.textContent = "⏳ Đến lượt: " + nodeName(turns[activeLinkId]) + "  (cặp số " + l.no + "/" + ALL_LINKS.length + ")";
+      } else {
+        turnEl.className = "turn-bar none";
+        turnEl.textContent = "Chưa chọn cặp nào.";
       }
-
-      renderSection("ChatGPT ↔ Claude", gptClaude);
-      renderSection("Claude chính ↔ Claude phụ", c1c2);
-
-      turnEl.className = "turn-bar" + (activeLinkId ? "" : " none");
-      turnEl.textContent = activeLinkId
-        ? "Đang kích hoạt 1/21 liên kết · Bấm mũi tên trên chính dòng đó để đổi lượt."
-        : "Chưa kích hoạt liên kết · Bấm mũi tên ở dòng muốn sử dụng.";
-      statusEl.textContent = activeLinkId
-        ? "🔴 Chỉ một liên kết đang được kích hoạt. Các liên kết còn lại ở trạng thái chờ."
-        : "Chưa có liên kết nào được kích hoạt.";
+      statusEl.textContent = "Bấm vào TÊN bên phải trả lời tiếp theo (tên đó sáng đỏ). Nút ↔ đảo lượt trong cặp.";
       statusEl.style.background = "#eff6ff";
       statusEl.style.color = "#1e40af";
     }
 
-    function switchLink(link) {
+    function flash(link) {
+      var r = ROW_EL[link.id] && ROW_EL[link.id].row;
+      if (!r) return;
+      r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash");
+    }
+
+    // Đặt lượt cho đúng đầu được bấm (đầu đó là bên phải trả lời tiếp theo).
+    function setTurn(link, toId) {
       var turns = projectLinkTurns();
       var activeLinks = state.activeLinks || (state.activeLinks = {});
-      var fromId;
-      var toId;
-      if (activeLinks[state.currentProject] === link.id) {
-        fromId = turns[link.id] || link.left;
-        toId = fromId === link.left ? link.right : link.left;
-      } else {
-        // Chọn liên kết mới: chỉ dòng này được kích hoạt; một lần bấm chuyển lượt sang đầu bên phải.
-        fromId = link.left;
-        toId = link.right;
-        activeLinks[state.currentProject] = link.id;
-      }
+      var wasActive = activeLinks[state.currentProject] === link.id;
+      if (wasActive && turns[link.id] === toId) { flash(link); return; }
+      var fromId = toId === link.left ? link.right : link.left;
+      activeLinks[state.currentProject] = link.id;
       turns[link.id] = toId;
       save();
       addLog(fromId, toId);
+      flash(link);
+    }
+
+    function toggleLink(link) {
+      var turns = projectLinkTurns();
+      var isActive = state.activeLinks && state.activeLinks[state.currentProject] === link.id;
+      if (isActive) setTurn(link, (turns[link.id] || link.left) === link.left ? link.right : link.left);
+      else setTurn(link, link.right);
     }
 
     function addProject() {
