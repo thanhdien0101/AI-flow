@@ -14,6 +14,9 @@
     .machines-wrapper { display: block; margin-top: 12px; }
     .link-section { margin-top: 16px; }
     .links-heading { font-size: 15px; font-weight: 800; margin: 0 0 4px; padding: 9px 11px; border-radius: 8px; background: #f3f4f6; border-left: 4px solid #64748b; }
+    .pin-box { margin-top: 12px; }
+    .pin-box .pin-heading { background: #fef2f2; border-left-color: #dc2626; }
+    .pin-box .links-list:empty::after { content: "Chưa chọn cặp nào. Bấm một tên bên dưới."; font-size: 13px; color: #9ca3af; padding: 6px 2px; }
     .links-sub { font-size: 12px; font-weight: 700; color: #6b7280; margin: 10px 2px 5px; }
     .links-list { display: flex; flex-direction: column; gap: 8px; }
     .link-row { display: grid; grid-template-columns: 26px minmax(0,1fr) 44px minmax(0,1fr); align-items: center; gap: 6px; padding: 7px; background: #fff; border: 2px solid #e5e7eb; border-radius: 10px; }
@@ -336,10 +339,18 @@
     // nên trang không nhảy và nút dưới ngón tay không bị thay bằng nút khác.
     var ROW_EL = {};
     var builtFor = null;
+    var pinBox = null, pinList = null;
     function buildGrid() {
       gridEl.textContent = "";
       ROW_EL = {};
       var linkIdx = 0;
+      // Ô ghim trên cùng: cặp đang dùng được chuyển lên đây, khỏi phải kéo xuống.
+      pinBox = document.createElement("section");
+      pinBox.className = "link-section pin-box";
+      var ph = document.createElement("div"); ph.className = "links-heading pin-heading"; ph.textContent = "📌 Cặp đang dùng";
+      pinList = document.createElement("div"); pinList.className = "links-list";
+      pinBox.appendChild(ph); pinBox.appendChild(pinList);
+      gridEl.appendChild(pinBox);
       sectionDefs().forEach(function(sec) {
         var count = 0; sec.subs.forEach(function(s) { count += s.pairs.length; });
         var section = document.createElement("section");
@@ -365,7 +376,7 @@
             right.onclick = function(e) { e.stopPropagation(); if (tapOk(e, right)) setTurn(link, link.right); };
             row.appendChild(no); row.appendChild(left); row.appendChild(sw); row.appendChild(right);
             list.appendChild(row);
-            ROW_EL[link.id] = { row: row, left: left, right: right, sw: sw };
+            ROW_EL[link.id] = { row: row, left: left, right: right, sw: sw, home: list };
           });
         });
         gridEl.appendChild(section);
@@ -383,6 +394,7 @@
         var isActive = activeLinkId === link.id;
         var lit = isActive ? turns[link.id] : null;
         el.row.classList.toggle("selected-link", isActive);
+        placeRow(link, el, isActive);
         el.left.classList.toggle("active", lit === link.left);
         el.right.classList.toggle("active", lit === link.right);
         el.left.textContent = nodeName(link.left);
@@ -432,6 +444,15 @@
 
     // Đặt lượt cho đúng đầu được bấm (đầu đó là bên phải trả lời tiếp theo).
     var pendingPrev = null;
+    // Đưa dòng đang dùng lên ô ghim; dòng khác trở về đúng chỗ cũ theo số thứ tự.
+    function placeRow(link, el, pinned) {
+      if (pinned) { if (el.row.parentNode !== pinList) pinList.appendChild(el.row); return; }
+      if (el.row.parentNode === el.home) return;
+      var before = null;
+      Array.prototype.some.call(el.home.children, function(r) { if (LINK_BY_ID[r.dataset.link].no > link.no) { before = r; return true; } });
+      el.home.insertBefore(el.row, before);
+    }
+
     function setTurn(link, toId) {
       var turns = projectLinkTurns();
       var activeLinks = state.activeLinks || (state.activeLinks = {});
@@ -444,6 +465,10 @@
       save();
       addLog(fromId, toId);
       flash(link);
+      if (!wasActive && pinBox) {
+        var top = pinBox.getBoundingClientRect().top + window.scrollY - 8;
+        if (window.scrollY > top) window.scrollTo({ top: top, behavior: "smooth" });
+      }
     }
 
     function toggleLink(link) {
