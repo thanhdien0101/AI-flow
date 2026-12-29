@@ -78,7 +78,9 @@ var IDS = ["c2", "gpt", "c1"];
 var DEFAULT_NAMES = { gpt: "ChatGPT", c1: "Claude chính", c2: "Claude phụ" };
 var LIVE = /\.github\.io$/.test(location.hostname); // chỉ trang thật mới đồng bộ; nơi khác là bản xem thử
 var KEY = "ai_flow_v6";
-var DOC = "https://ai-flow-dienpt-default-rtdb.asia-southeast1.firebasedatabase.app/aiflow_k7q2m9x4.json";
+// firebaseConfig là thông tin công khai theo thiết kế của Firebase. Dữ liệu được khóa bằng Rules trên Firebase, không phải bằng khóa này.
+var FB = { apiKey: "AIzaSyCNkUZSkYFpp_fteOqIq0rAt_ht1x4HK_g", authDomain: "ai-flow-dienpt.firebaseapp.com", projectId: "ai-flow-dienpt", appId: "1:221838278022:web:067fbc594429e46b280007", databaseURL: "https://ai-flow-dienpt-default-rtdb.asia-southeast1.firebasedatabase.app" };
+var ROOM = "aiflow_k7q2m9x4", SDK = "https://www.gstatic.com/firebasejs/13.5.1/firebase-";
 
 function uid(k) { return k + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function str(v, n) { return typeof v === "string" ? v.slice(0, n) : ""; }
@@ -154,7 +156,7 @@ function turnOf(s, k) { return !!s.st[k] && !(k === s.main && partial(s)); }
 // ===== Lưu + đồng bộ =====
 var state = null, editing = false, filter = null, pendingRender = false;
 try { var loc = LIVE && JSON.parse(localStorage.getItem(KEY) || "null"); if (loc) state = clean(loc); } catch (e) {}
-var syncEl = document.getElementById("sync"), ready = false, remoteJson = null, timer = null, es = null, retry = 2000;
+var syncEl = document.getElementById("sync"), ready = false, remoteJson = null, timer = null, fb = null, user = null, stopListen = [], gate = LIVE ? "wait" : "";
 function bar(off, t) { syncEl.className = "sync" + (off ? " off" : ""); syncEl.textContent = t; }
 function store() { state = clean(state); if (LIVE) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
 function save() {
@@ -162,34 +164,64 @@ function save() {
   if (!ready) { bar(true, "Mất mạng: thay đổi đang lưu trên máy này, có mạng sẽ tự gửi."); return; }
   clearTimeout(timer); timer = setTimeout(push, 250);
 }
+function parse(doc) { try { var r = doc && doc.json ? JSON.parse(doc.json) : null; return r && r.v === 6 ? clean(r) : null; } catch (e) { return null; } }
+// Ghi bằng giao dịch: máy chủ luôn gộp với bản mới nhất, hai máy bấm cùng lúc không đè nhau.
 function push() {
-  var j = JSON.stringify(state);
-  if (j === remoteJson) return okBar();
-  fetch(DOC, { method: "PUT", body: JSON.stringify({ json: j, by: "v6", at: Date.now() }) })
-    .then(function (r) { if (!r.ok) throw 0; remoteJson = j; okBar(); })
-    .catch(function () { bar(true, "Chưa gửi lên mạng được, đang thử lại. Thay đổi vẫn lưu trên máy này."); clearTimeout(timer); timer = setTimeout(push, 5000); });
+  if (!user || !ready || gate || !state || JSON.stringify(state) === remoteJson) { if (ready && !gate) okBar(); return; }
+  var who = user;
+  fb.runTransaction(fb.ref(fb.db, ROOM), function (cur) {
+    var r = parse(cur), j = JSON.stringify(r ? merge(state, r) : state);
+    if (cur && cur.json === j) return undefined;
+    return { json: j, by: "v6", at: Date.now() };
+  }, { applyLocally: false }).then(function (x) { if (user === who) onRemote(x.snapshot.val()); })
+    .catch(function () { if (user !== who || gate) return; bar(true, "Chưa gửi lên mạng được, đang thử lại. Thay đổi vẫn lưu trên máy này."); clearTimeout(timer); timer = setTimeout(push, 5000); });
 }
 function okBar() { bar(false, "Đã đồng bộ điện thoại và máy tính lúc " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })); }
 function oldLocal() { try { return JSON.parse(localStorage.getItem("ai_handoff_v5") || localStorage.getItem("ai_handoff_v4") || "null"); } catch (e) { return null; } }
 function onRemote(doc) {
-  var r = null;
-  try { r = doc && doc.json ? JSON.parse(doc.json) : null; } catch (e) {}
-  ready = true; remoteJson = doc && doc.json || null;
-  if (r && r.v === 6) { r = clean(r); state = state ? merge(state, r) : r; }
-  else if (!state) state = fromOld(r || oldLocal());
-  store(); render(); push();
+  var r = parse(doc), old = null;
+  try { old = doc && doc.json ? JSON.parse(doc.json) : null; } catch (e) {}
+  ready = true; gate = ""; remoteJson = doc && doc.json || null;
+  if (r) state = state ? merge(state, r) : r;
+  else if (!state) state = fromOld(old || oldLocal());
+  store(); render();
+  if (JSON.stringify(state) === remoteJson) okBar(); else { clearTimeout(timer); timer = setTimeout(push, 250); }
 }
-function refetch() { fetch(DOC).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(onRemote).catch(function () {}); }
+function setGate(g) { gate = g; if (document.activeElement) document.activeElement.blur(); render(); }
+function listen() {
+  stopListen.push(fb.onValue(fb.ref(fb.db, ROOM), function (s) { onRemote(s.val()); }, function () {
+    ready = false; bar(false, ""); setGate("denied"); // Rules từ chối tài khoản này
+  }));
+  stopListen.push(fb.onValue(fb.ref(fb.db, ".info/connected"), function (s) {
+    if (gate === "denied") return;
+    if (s.val()) { if (remoteJson) { ready = true; clearTimeout(timer); timer = setTimeout(push, 250); } }
+    else { ready = false; bar(!!remoteJson, remoteJson ? "Mất kết nối, đang thử lại. Thay đổi vẫn lưu trên máy này." : "Đang kết nối đồng bộ…"); }
+  }));
+}
+function onUser(u) {
+  stopListen.forEach(function (f) { f(); }); stopListen = []; clearTimeout(timer);
+  user = u; ready = false; remoteJson = null;
+  if (!u) { bar(false, ""); return setGate("login"); }
+  bar(false, "Đang kết nối đồng bộ…"); setGate(state ? "" : "wait"); listen();
+}
 function connect() {
-  es = new EventSource(DOC);
-  es.addEventListener("put", function (e) { var m = JSON.parse(e.data); if (m.path === "/") onRemote(m.data); else refetch(); });
-  es.addEventListener("patch", refetch);
-  es.onopen = function () { retry = 2000; };
-  es.onerror = function () {
-    ready = false; bar(true, "Mất kết nối, đang thử lại. Thay đổi vẫn lưu trên máy này.");
-    if (!state) { state = fromOld(oldLocal()); render(); }
-    if (es.readyState === 2) { setTimeout(connect, retry); retry = Math.min(retry * 2, 30000); }
-  };
+  Promise.all(["app", "auth", "database"].map(function (m) { return import(SDK + m + ".js"); })).then(function (m) {
+    fb = Object.assign({}, m[0], m[1], m[2]);
+    var app = fb.initializeApp(FB); fb.auth = fb.getAuth(app); fb.db = fb.getDatabase(app);
+    fb.onAuthStateChanged(fb.auth, onUser);
+  }).catch(function () { setGate("nosdk"); });
+}
+function login() {
+  var p = new fb.GoogleAuthProvider(); p.setCustomParameters({ prompt: "select_account" });
+  fb.signInWithPopup(fb.auth, p).catch(function (e) {
+    var c = e && e.code || "";
+    if (/popup-closed|cancelled-popup/.test(c)) return;
+    bar(true, /popup-blocked/.test(c) ? "Trình duyệt đang chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên rồi bấm lại." : "Chưa đăng nhập được. Chụp màn hình gửi Claude, mã lỗi: " + c);
+  });
+}
+function logout() {
+  if (ready && JSON.stringify(state) === remoteJson) { try { localStorage.removeItem(KEY); } catch (e) {} state = null; }
+  editing = false; fb.signOut(fb.auth);
 }
 
 // ===== Giao diện =====
@@ -258,7 +290,17 @@ function card(s) {
   if (s.prev) foot.append(h("button", { type: "button", class: "link", "data-a": "undo", "data-s": s.id }, "Hoàn tác"));
   c.append(foot); return c;
 }
+function gateView() {
+  var T = { wait: ["Đang tải bảng…"], login: ["Đăng nhập để xem bảng.", "login", "Đăng nhập bằng Google"],
+    denied: ["Tài khoản " + (user && user.email || "này") + " không được phép xem bảng.", "logout", "Đổi tài khoản"], nosdk: ["Không tải được phần đăng nhập. Kiểm tra mạng rồi tải lại trang.", "reload", "Tải lại"] }[gate];
+  editBtn.hidden = true; sumEl.style.display = "none";
+  var e = h("div", { class: "empty" }, h("p", {}, T[0]));
+  if (T[1]) e.append(h("button", { type: "button", class: "plain on", "data-a": T[1] }, T[2]));
+  board.replaceChildren(e);
+}
 function render() {
+  if (gate) return gateView();
+  editBtn.hidden = false;
   if (!state) { board.replaceChildren(h("div", { class: "empty" }, "Đang tải bảng…")); return; }
   var ae = document.activeElement;
   if (ae && /INPUT|SELECT/.test(ae.tagName)) { pendingRender = true; return; } // không cắt ngang lúc đang gõ
@@ -285,6 +327,7 @@ function render() {
     out.push(h("section", { class: "proj" }, head, grid));
   });
   if (filter && !editing && !out.length) out.push(h("div", { class: "empty" }, nm(filter) + " không giữ việc nào."));
+  if (editing && user) out.push(h("p", { class: "hint" }, "Đang đăng nhập: " + user.email + " ", h("button", { type: "button", class: "link", "data-a": "logout" }, "Đăng xuất")));
   if (editing || !state.projects.length) out.push(h("form", { class: "add", id: "addp" }, h("input", { class: "ed", id: "newp", placeholder: "Tên dự án mới", "aria-label": "Tên dự án mới" }), h("button", { class: "plain" }, "Thêm")));
   board.replaceChildren.apply(board, out);
 }
@@ -304,7 +347,11 @@ function sure(b) { // xóa cần bấm hai lần
   setTimeout(function () { delete b.dataset.sure; b.textContent = t; }, 3500); return false;
 }
 document.addEventListener("click", function (e) {
-  var b = e.target.closest("[data-a]"); if (!b || !state) return;
+  var b = e.target.closest("[data-a]"); if (!b) return;
+  if (b.dataset.a === "login") return login();
+  if (b.dataset.a === "logout") return logout();
+  if (b.dataset.a === "reload") return location.reload();
+  if (!state || gate) return;
   var a = b.dataset.a, d = b.dataset, s = d.s && stream(d.s);
   if (d.s && !s) return render();
   if (s && a !== "dels") { // chặn chạm đúp trúng nút vừa hiện ra
