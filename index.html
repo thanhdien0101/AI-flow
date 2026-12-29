@@ -135,6 +135,14 @@ function fromOld(old) {
   return clean(o);
 }
 
+// Thứ tự dự án Owner chốt 29/12/2026: AMS, ARS, HST-KETOAN, IAMS, HST Chung. Nhận theo tên; dự án khác xếp sau, theo thứ tự thêm vào.
+var ORDER = [/\bAMS\b/, /\bARS\b/, /\bKE ?TOAN\b/, /\bIAMS\b/, /\bCHUNG\b/];
+function rank(p) {
+  var n = p.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]+/g, " ");
+  var i = ORDER.findIndex(function (re) { return re.test(n); });
+  return i < 0 ? ORDER.length : i;
+}
+
 // ===== Luật chuyển việc =====
 function stream(id) { return state.streams.find(function (s) { return s.id === id; }); }
 function keepPrev(s) { s.prev = { st: cleanSt(s.st), sent: s.sent.slice() }; }
@@ -317,7 +325,7 @@ function render() {
     IDS.forEach(function (k) { ns.append(h("label", {}, "Tên " + DEFAULT_NAMES[k], h("input", { class: "ed", value: nm(k), "data-c": "pname", "data-k": k }))); });
     out.push(ns, h("p", { class: "hint" }, "Chạm vào ô một AI để bật hoặc tắt việc đang giữ, dùng khi bảng lệch với thực tế."));
   }
-  state.projects.slice().sort(function (a, b) { return a.ord - b.ord || (a.id < b.id ? -1 : 1); }).forEach(function (p) {
+  state.projects.slice().sort(function (a, b) { return rank(a) - rank(b) || a.ord - b.ord || (a.id < b.id ? -1 : 1); }).forEach(function (p) {
     var ss = state.streams.filter(function (s) { return s.p === p.id && (editing || !filter || turnOf(s, filter)); }).sort(function (a, b) { return a.ord - b.ord || (a.id < b.id ? -1 : 1); });
     if (filter && !editing && !ss.length) return;
     var grid = h("div", { class: "streams" }); ss.forEach(function (s) { grid.append(card(s)); });
@@ -391,7 +399,7 @@ setInterval(function () { if (!editing) render(); }, 60000);
 
 function demo() {
   var H = 36e5, n = Date.now(), o = blank();
-  [["AMS", 3], ["ARS", 1], ["HST-IAMS", 1]].forEach(function (p, i) {
+  [["AMS", 3], ["ARS", 1], ["HST-IAMS", 1], ["HST Chung", 1], ["HST-KETOAN", 1]].forEach(function (p, i) {
     o.projects.push({ id: "p" + i, name: p[0], ord: i, at: 1 });
     for (var j = 0; j < p[1]; j++) o.streams.push({ id: "s" + i + j, p: "p" + i, name: "Luồng " + (j + 1), main: "c2", st: {}, sent: [], ord: j, at: 1 });
   });
