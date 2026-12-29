@@ -1,607 +1,363 @@
 <!doctype html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Theo dõi lượt AI - ChatGPT | Claude</title>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 16px auto; padding: 0 12px; background: #f3f4f6; color: #1f2937; }
-    .box { background: #fff; padding: 14px; border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08); margin-bottom: 14px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
-    select, input { padding: 8px 10px; border-radius: 8px; border: 1px solid #d1d5db; font-size: 14px; }
-    button { cursor: pointer; border-radius: 8px; font-weight: 600; transition: all 0.15s; }
-    .btn-small { padding: 7px 10px; background: #e5e7eb; color: #111827; border: none; font-size: 13px; }
-    .machines-wrapper { display: block; margin-top: 12px; }
-    .link-section { margin-top: 16px; }
-    .links-heading { font-size: 15px; font-weight: 800; margin: 0 0 4px; padding: 9px 11px; border-radius: 8px; background: #f3f4f6; border-left: 4px solid #64748b; }
-    .pin-box { margin-top: 12px; }
-    .pin-box .pin-heading { background: #fef2f2; border-left-color: #dc2626; }
-    .pin-box .links-list:empty::after { content: "Chưa chọn cặp nào. Bấm một tên bên dưới."; font-size: 13px; color: #9ca3af; padding: 6px 2px; }
-    .links-sub { font-size: 12px; font-weight: 700; color: #6b7280; margin: 10px 2px 5px; }
-    .links-list { display: flex; flex-direction: column; gap: 8px; }
-    .link-row { display: grid; grid-template-columns: 26px minmax(0,1fr) 44px minmax(0,1fr); align-items: center; gap: 6px; padding: 7px; background: #fff; border: 2px solid #e5e7eb; border-radius: 10px; }
-    .link-no { font-size: 12px; font-weight: 800; color: #9ca3af; text-align: center; }
-    .link-endpoint { min-width: 0; overflow-wrap: anywhere; padding: 10px 6px; border: 2px solid #d1d5db; border-radius: 8px; background: #f8fafc; color: #475569; text-align: center; font-size: 13px; line-height: 1.3; font-weight: 650; }
-    .link-endpoint.active { background: #dc2626; border-color: #dc2626; color: #fff; }
-    .link-row.selected-link { border: 2px solid #dc2626; background: #fffafa; }
-    .link-row.flash { animation: flash .6s ease-out; }
-    @keyframes flash { from { box-shadow: 0 0 0 6px rgba(220,38,38,.35); } to { box-shadow: 0 0 0 0 rgba(220,38,38,0); } }
-    .link-switch { justify-self: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #1f2937; color: #fff; font-size: 19px; padding: 0; }
-    button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-    @media (hover: hover) { .link-switch:hover { background: #dc2626; } .link-endpoint:hover { border-color: #dc2626; } }
-    @media (max-width: 520px) { .link-row { grid-template-columns: 20px minmax(0,1fr) 38px minmax(0,1fr); gap: 4px; padding: 6px; } .link-endpoint { font-size: 12px; padding: 9px 3px; } .link-switch { width: 36px; height: 36px; } }
-    .turn-wrap { display: flex; gap: 8px; align-items: stretch; margin-bottom: 8px; }
-    .turn-wrap .turn-bar { flex: 1; margin-bottom: 0; }
-    .undo-btn { flex: 0 0 auto; padding: 0 12px; border: 2px solid #d1d5db; background: #fff; color: #111827; font-size: 14px; }
-    .undo-btn:disabled { opacity: .35; }
-    @media (max-width: 430px) { .links-list { gap: 14px; } .link-endpoint { padding: 13px 3px; } }
-    .sync-bar { margin-top: 8px; font-size: 12px; color: #6b7280; }
-    .sync-bar.ok { color: #15803d; }
-    .sync-bar.off { color: #b91c1c; }
-    .turn-bar, .status-bar { min-height: 64px; box-sizing: border-box; display: flex; align-items: center; }
-    .side-col { border: 2px solid #e5e7eb; border-radius: 10px; padding: 8px; background: #f9fafb; }
-    .side-col.gpt { border-top: 4px solid #10a37f; }
-    .side-col.claude { border-top: 4px solid #d97706; }
-    .side-title { font-weight: 800; font-size: 16px; margin: 2px 2px 8px; }
-    .group { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; margin-bottom: 8px; }
-    .group:last-child { margin-bottom: 0; }
-    .machine-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; font-weight: 700; font-size: 14px; gap: 6px; }
-    .edit-name { font-size: 12px; color: #6b7280; cursor: pointer; text-decoration: underline; font-weight: normal; white-space: nowrap; }
-    .nodes-list { display: flex; flex-direction: column; gap: 6px; }
-    .node-btn { padding: 10px 10px; background: #fff; color: #1f2937; border: 1px solid #d1d5db; font-size: 14px; text-align: left; }
-    .node-btn.selected-from { background: #fef3c7; border: 2px solid #f59e0b; color: #92400e; }
-    .node-btn.turn { background: #dcfce7; border: 2px solid #16a34a; color: #166534; }
-    .turn-bar { padding: 10px 12px; border-radius: 8px; background: #dcfce7; color: #166534; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
-    .turn-bar.none { background: #f3f4f6; color: #6b7280; font-weight: 500; }
-    .status-bar { padding: 10px 12px; border-radius: 8px; background: #eff6ff; color: #1e40af; font-size: 14px; font-weight: 500; }
-    .log { padding: 11px 12px; border-radius: 8px; border: 1px solid #e5e7eb; margin-bottom: 8px; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .latest { border: 2px solid #16a34a; background: #f0fdf4; }
-    .tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 5px; font-weight: 700; margin-right: 4px; }
-    .tag-gpt { background: #d1fae5; color: #065f46; }
-    .tag-c1 { background: #ffedd5; color: #9a3412; }
-    .tag-c2 { background: #fef3c7; color: #92400e; }
-    .tag-old { background: #e5e7eb; color: #374151; }
-    .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; background: #16a34a; color: #fff; margin-left: 6px; }
-    .meta { font-size: 12px; color: #6b7280; margin-top: 4px; }
-    .del-btn { background: none; border: none; color: #9ca3af; font-size: 16px; padding: 4px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-Flow - việc đang ở đâu</title>
+<style>
+:root{--bg:#eef0f3;--card:#fff;--ink:#1b2430;--mute:#5b6675;--line:#d5dae1;--soft:#f5f6f8;
+--gpt:#047857;--c1:#4338ca;--c2:#b45309;--danger:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:12px 12px 60px}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.gpt{--p:var(--gpt)}.c1{--p:var(--c1)}.c2{--p:var(--c2)}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+h1{font-size:19px;margin:0;flex:1}
+.plain{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:40px}
+.plain.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.link{background:none;border:0;color:var(--mute);padding:8px 6px;min-height:40px;font-size:14px;text-decoration:underline}
+.danger{color:var(--danger)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}
+.sum button{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:7px 6px;text-align:center;min-width:0}
+.sum b{display:block;font-size:22px;line-height:1.1;color:var(--p)}
+.sum span{font-size:13px;overflow-wrap:anywhere}
+.sum button[aria-pressed=true]{background:var(--p);border-color:var(--p);color:#fff}
+.sum button[aria-pressed=true] b{color:#fff}
+.sync{font-size:12px;color:var(--mute);margin:2px 0 10px}.sync.off{color:var(--danger)}
+.proj{margin-bottom:20px}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.ph h2{font-size:17px;margin:0;flex:1;overflow-wrap:anywhere}
+.streams{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
+.s{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:9px;min-width:0}
+.sh{display:flex;align-items:center;gap:6px}
+.sh b{white-space:nowrap}
+.sh input,.ed{flex:1;min-width:0;width:100%;border:1px solid transparent;border-bottom-color:var(--line);background:none;padding:6px 4px;border-radius:4px;font-size:16px}
+.ed{border-color:var(--line);border-radius:8px;padding:8px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.t{border:2px solid var(--line);border-radius:10px;background:var(--soft);padding:7px 5px;text-align:center;color:var(--mute);min-width:0;display:flex;flex-direction:column;gap:2px}
+.t strong{font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.t small{font-size:12px;line-height:1.3}
+.t.on{background:var(--p);border-color:var(--p);color:#fff}
+.t.part{background:#fff;border:2px dashed var(--p);color:var(--p)}
+button.t{width:100%}
+.act{border-left:4px solid var(--p);padding:2px 0 2px 9px}
+.act p{margin:0 0 5px;font-size:14px}
+.act p b{color:var(--p)}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.go{flex:1 1 auto;border:1.5px solid var(--p);background:#fff;color:var(--p);border-radius:8px;padding:9px 10px;min-height:44px;font-weight:650}
+.go.two{border-color:var(--ink);background:var(--ink);color:#fff}
+.foot{display:flex;justify-content:flex-end;gap:4px;margin-top:auto}
+.foot:empty{display:none}
+.edit{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.edit select{padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff;min-height:40px}
+.names{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.names label{font-size:12px;color:var(--mute)}
+.hint{font-size:13px;color:var(--mute);margin:0 0 12px}
+.empty{padding:22px;text-align:center;color:var(--mute);background:var(--card);border-radius:12px}
+.add{display:flex;gap:8px;max-width:420px}
+.add input{background:#fff}
+@media(max-width:360px){.streams{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-  <div class="box">
-    <div class="row">
-      <label><b>Dự án:</b></label>
-      <select id="project"></select>
-      <button class="btn-small" onclick="renameProject()" title="Sửa tên dự án đang chọn">✏️ Sửa</button>
-      <button class="btn-small" onclick="deleteProject()" style="color:#dc2626;" title="Xóa dự án đang chọn">🗑️ Xóa DA</button>
-    </div>
-    <div class="row">
-      <input id="newProject" style="width: 140px;" placeholder="Tên dự án mới..." />
-      <button class="btn-small" onclick="addProject()">+ Thêm</button>
-      <div style="margin-left: auto; display: flex; gap: 6px;">
-        <button class="btn-small" onclick="exportData()">📋 Copy</button>
-        <button class="btn-small" onclick="importData()">📥 Dán</button>
-        <button class="btn-small" onclick="clearProjectLogs()" style="color:#dc2626;">Xóa log</button>
-      </div>
-    </div>
-    <div class="row">
-      <input id="note" style="flex:1;" placeholder="(Tùy chọn) Ghi chú trước khi bấm..." />
-    </div>
-    <div class="turn-wrap"><div id="turnBar" class="turn-bar none"></div><button id="undoBtn" class="undo-btn" type="button" onclick="undoLast()">↶ Hoàn tác</button></div>
-    <div id="statusBar" class="status-bar"></div>
-    <div id="syncBar" class="sync-bar">⏳ Đang kết nối đồng bộ…</div>
-    <div class="machines-wrapper" id="machinesGrid"></div>
-  </div>
-  <div id="list"></div>
+<main>
+  <div class="top"><h1>AI-Flow</h1><button id="editBtn" class="plain" type="button">Sửa bảng</button></div>
+  <div id="sum" class="sum"></div>
+  <div id="sync" class="sync" role="status"></div>
+  <div id="board"></div>
+</main>
+<script>
+"use strict";
+// ===== Mô hình =====
+// Mỗi dự án có nhiều luồng. Mỗi luồng có 3 bên; bên nào đang giữ việc thì có mặt trong st.
+// st[bên] = { t: lúc nhận, in: [các bên đã gửi kết quả tới] }. Chỉ lưu hiện trạng + 1 bước hoàn tác.
+var IDS = ["c2", "gpt", "c1"];
+var DEFAULT_NAMES = { gpt: "ChatGPT", c1: "Claude chính", c2: "Claude phụ" };
+var LIVE = /\.github\.io$/.test(location.hostname); // chỉ trang thật mới đồng bộ; nơi khác là bản xem thử
+var KEY = "ai_flow_v6";
+var DOC = "https://ai-flow-dienpt-default-rtdb.asia-southeast1.firebasedatabase.app/aiflow_k7q2m9x4.json";
 
-  <script>
-    // Hai bên: ChatGPT (trái) | Claude (phải, tài khoản chính trên, phụ dưới)
-    var SIDES = [
-      { key: "gpt", title: "🟢 ChatGPT", groups: [
-        { key: "gpt", nodes: [ { id: "gpt-chat", label: "Chat" }, { id: "gpt-codex", label: "Codex (code)" } ] }
-      ] },
-      { key: "claude", title: "🟠 Claude", groups: [
-        { key: "c1", nodes: [ { id: "c1-chat", label: "Chat" }, { id: "c1-web", label: "Code web" }, { id: "c1-desktop", label: "Code desktop" } ] },
-        { key: "c2", nodes: [ { id: "c2-chat", label: "Chat" }, { id: "c2-web", label: "Code web" }, { id: "c2-desktop", label: "Code desktop" } ] }
-      ] }
-    ];
-    var DEFAULT_NAMES = { gpt: "ChatGPT", c1: "Claude chính", c2: "Claude phụ" };
-    var NODE_INDEX = {};
-    SIDES.forEach(function(s) { s.groups.forEach(function(g) { g.nodes.forEach(function(n) { NODE_INDEX[n.id] = { group: g.key, label: n.label }; }); }); });
+function uid(k) { return k + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function str(v, n) { return typeof v === "string" ? v.slice(0, n) : ""; }
+function num(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
+function party(v) { return IDS.indexOf(v) !== -1; }
+function arr(v) { return Array.isArray(v) ? v : []; }
+function others(id) { return IDS.filter(function (x) { return x !== id; }); }
+function blank() { return { v: 6, names: Object.assign({ at: 0 }, DEFAULT_NAMES), projects: [], streams: [], del: {} }; }
 
-    var KEY = "ai_handoff_v5";
-    function loadState() {
-      var st = JSON.parse(localStorage.getItem(KEY) || "null");
-      if (!st) {
-        // Lấy dữ liệu bản cũ (2 máy) nếu có; log cũ giữ nguyên, hiện dạng chữ
-        st = JSON.parse(localStorage.getItem("ai_handoff_v4") || "null") || {
-          projects: ["Dự án 1", "Dự án 2", "Dự án 3", "Dự án 4", "Dự án 5"],
-          currentProject: "Dự án 1", logs: {}
-        };
-      }
-      return normalize(st);
-    }
-    function normalize(st) {
-      st.groupNames = Object.assign({}, DEFAULT_NAMES, st.groupNames || {});
-      st.projects = st.projects && st.projects.length ? st.projects : ["Dự án 1"];
-      if (st.projects.indexOf(st.currentProject) === -1) st.currentProject = st.projects[0];
-      st.logs = st.logs || {};
-      return st;
-    }
-    var state = loadState();
-    var selectedFrom = null; // giữ tương thích dữ liệu phiên bản cũ
-    var projectEl = document.getElementById("project");
-    var listEl = document.getElementById("list");
-    var gridEl = document.getElementById("machinesGrid");
-    var statusEl = document.getElementById("statusBar");
-    var turnEl = document.getElementById("turnBar");
+function cleanSt(o) {
+  var r = {};
+  IDS.forEach(function (k) { var x = o && o[k]; if (x) r[k] = { t: num(x.t), in: IDS.filter(function (i) { return arr(x.in).indexOf(i) !== -1; }) }; });
+  return r;
+}
+function cleanSent(a) { return IDS.filter(function (i) { return arr(a).indexOf(i) !== -1; }); }
+// Đưa về dạng chuẩn, thứ tự cố định, để so sánh hai bản bằng chuỗi.
+function clean(d) {
+  var o = blank(); if (!d) return o;
+  var n = d.names || {};
+  o.names = { at: num(n.at), gpt: str(n.gpt, 40) || DEFAULT_NAMES.gpt, c1: str(n.c1, 40) || DEFAULT_NAMES.c1, c2: str(n.c2, 40) || DEFAULT_NAMES.c2 };
+  Object.keys(d.del || {}).sort().forEach(function (k) { var t = num(d.del[k]); if (Date.now() - t < 90 * 864e5) o.del[k] = t; });
+  function alive(x) { return x && typeof x.id === "string" && !(o.del[x.id] >= num(x.at)); }
+  function byId(a, b) { return a.id < b.id ? -1 : a.id > b.id ? 1 : 0; }
+  o.projects = arr(d.projects).filter(alive).map(function (p) { return { id: p.id, name: str(p.name, 80) || "Dự án", ord: num(p.ord), at: num(p.at) }; }).sort(byId);
+  o.streams = arr(d.streams).filter(function (s) { return alive(s) && !o.del[s.p]; }).map(function (s) {
+    return { id: s.id, p: str(s.p, 200), name: str(s.name, 40) || "Luồng", note: str(s.note, 200), main: party(s.main) ? s.main : "c2",
+      st: cleanSt(s.st), sent: cleanSent(s.sent), prev: s.prev ? { st: cleanSt(s.prev.st), sent: cleanSent(s.prev.sent) } : null, ord: num(s.ord), at: num(s.at) };
+  }).sort(byId);
+  return o;
+}
+// Gộp hai máy: từng luồng/dự án lấy bản sửa sau cùng; cái đã xóa thì vẫn xóa.
+function newer(a, b) { if (a.at !== b.at) return a.at > b.at ? a : b; return JSON.stringify(a) >= JSON.stringify(b) ? a : b; }
+function merge(a, b) {
+  var o = { v: 6, names: newer(a.names, b.names), del: Object.assign({}, a.del) };
+  Object.keys(b.del).forEach(function (k) { o.del[k] = Math.max(o.del[k] || 0, b.del[k]); });
+  ["projects", "streams"].forEach(function (f) {
+    var m = {}; a[f].concat(b[f]).forEach(function (x) { m[x.id] = m[x.id] ? newer(m[x.id], x) : x; });
+    o[f] = Object.keys(m).map(function (k) { return m[k]; });
+  });
+  return clean(o);
+}
+// Bản cũ: chỉ giữ tên dự án và tên tài khoản, bỏ toàn bộ lịch sử. Mã cố định theo tên để hai máy không tạo trùng.
+function fromOld(old) {
+  var o = blank(); old = old || {};
+  Object.assign(o.names, old.groupNames || {}, { at: 1 });
+  var names = arr(old.projects).filter(function (x) { return typeof x === "string"; });
+  if (!names.length) names = ["Dự án 1"];
+  names.forEach(function (n, i) {
+    o.projects.push({ id: "p_" + n, name: n, ord: i, at: 1 });
+    o.streams.push({ id: "s_" + n, p: "p_" + n, name: "Luồng 1", main: "c2", st: { c2: { t: 0, in: [] } }, ord: 0, at: 1 });
+  });
+  return clean(o);
+}
 
-    // ===== Đồng bộ điện thoại ↔ máy tính qua Firebase Realtime Database (REST + SSE) =====
-    // Lưu cả bảng thành MỘT chuỗi JSON ở DB_URL/ROOM. Dự án đang xem (currentProject) là
-    // riêng từng máy, không đồng bộ. Mất mạng vẫn dùng bình thường, có mạng lại tự gộp và đẩy lên.
-    var Sync = (function() {
-      var DB_URL = "https://ai-flow-dienpt-default-rtdb.asia-southeast1.firebasedatabase.app";
-      var ROOM = "aiflow_k7q2m9x4";
-      var DOC = DB_URL + "/" + ROOM + ".json";
-      var CLIENT = localStorage.getItem("ai_flow_client") || ("c" + Math.random().toString(36).slice(2, 10));
-      localStorage.setItem("ai_flow_client", CLIENT);
-      var lastJson = localStorage.getItem("ai_flow_last_synced"); // bản chung đã khớp lần cuối
-      var dirty = localStorage.getItem("ai_flow_dirty") === "1" || !lastJson;
-      var ready = false, timer = null, es = null, retry = 2000;
-      var barEl = document.getElementById("syncBar");
+// ===== Luật chuyển việc =====
+function stream(id) { return state.streams.find(function (s) { return s.id === id; }); }
+function keepPrev(s) { s.prev = { st: cleanSt(s.st), sent: s.sent.slice() }; }
+function give(s, from, to) {
+  keepPrev(s);
+  var now = Date.now();
+  if (from === s.main) s.sent = s.st[from] ? to.slice() : cleanSent(s.sent.concat(to));
+  delete s.st[from];
+  to.forEach(function (k) {
+    var x = s.st[k] || (s.st[k] = { t: now, in: [] });
+    if (x.in.indexOf(from) === -1) x.in.push(from);
+  });
+}
+function reviewersOn(s) { return others(s.main).filter(function (k) { return s.st[k]; }); }
+// Bên làm chính đã nhận một phần kết quả nhưng còn bên kiểm tra chưa trả.
+function partial(s) { return !!s.st[s.main] && reviewersOn(s).length > 0; }
+function turnOf(s, k) { return !!s.st[k] && !(k === s.main && partial(s)); }
 
-      function bar(cls, text) { barEl.className = "sync-bar " + cls; barEl.textContent = text; }
-      function shared(st) { var o = Object.assign({}, st); delete o.currentProject; return JSON.stringify(o); }
-      function setDirty(v) { dirty = v; localStorage.setItem("ai_flow_dirty", v ? "1" : "0"); }
-      function remember(json) { lastJson = json; localStorage.setItem("ai_flow_last_synced", json); }
+// ===== Lưu + đồng bộ =====
+var state = null, editing = false, filter = null, pendingRender = false;
+try { var loc = LIVE && JSON.parse(localStorage.getItem(KEY) || "null"); if (loc) state = clean(loc); } catch (e) {}
+var syncEl = document.getElementById("sync"), ready = false, remoteJson = null, timer = null, es = null, retry = 2000;
+function bar(off, t) { syncEl.className = "sync" + (off ? " off" : ""); syncEl.textContent = t; }
+function store() { state = clean(state); if (LIVE) try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+function save() {
+  store(); if (!LIVE) return;
+  if (!ready) { bar(true, "Mất mạng: thay đổi đang lưu trên máy này, có mạng sẽ tự gửi."); return; }
+  clearTimeout(timer); timer = setTimeout(push, 250);
+}
+function push() {
+  var j = JSON.stringify(state);
+  if (j === remoteJson) return okBar();
+  fetch(DOC, { method: "PUT", body: JSON.stringify({ json: j, by: "v6", at: Date.now() }) })
+    .then(function (r) { if (!r.ok) throw 0; remoteJson = j; okBar(); })
+    .catch(function () { bar(true, "Chưa gửi lên mạng được, đang thử lại. Thay đổi vẫn lưu trên máy này."); clearTimeout(timer); timer = setTimeout(push, 5000); });
+}
+function okBar() { bar(false, "Đã đồng bộ điện thoại và máy tính lúc " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })); }
+function oldLocal() { try { return JSON.parse(localStorage.getItem("ai_handoff_v5") || localStorage.getItem("ai_handoff_v4") || "null"); } catch (e) { return null; } }
+function onRemote(doc) {
+  var r = null;
+  try { r = doc && doc.json ? JSON.parse(doc.json) : null; } catch (e) {}
+  ready = true; remoteJson = doc && doc.json || null;
+  if (r && r.v === 6) { r = clean(r); state = state ? merge(state, r) : r; }
+  else if (!state) state = fromOld(r || oldLocal());
+  store(); render(); push();
+}
+function refetch() { fetch(DOC).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(onRemote).catch(function () {}); }
+function connect() {
+  es = new EventSource(DOC);
+  es.addEventListener("put", function (e) { var m = JSON.parse(e.data); if (m.path === "/") onRemote(m.data); else refetch(); });
+  es.addEventListener("patch", refetch);
+  es.onopen = function () { retry = 2000; };
+  es.onerror = function () {
+    ready = false; bar(true, "Mất kết nối, đang thử lại. Thay đổi vẫn lưu trên máy này.");
+    if (!state) { state = fromOld(oldLocal()); render(); }
+    if (es.readyState === 2) { setTimeout(connect, retry); retry = Math.min(retry * 2, 30000); }
+  };
+}
 
-      function push() {
-        var json = shared(state);
-        if (json === lastJson) return;
-        setDirty(true);
-        if (!ready) { if (es) bar("off", "⚠️ Chưa kết nối, thay đổi đang lưu tạm trên máy này"); return; }
-        clearTimeout(timer);
-        timer = setTimeout(function() { send(shared(state)); }, 250);
-      }
-      function send(json) {
-        bar("", "⏳ Đang lưu lên mạng…");
-        fetch(DOC, { method: "PUT", body: JSON.stringify({ json: json, by: CLIENT, at: Date.now() }) })
-          .then(function(r) { if (!r.ok) throw new Error(r.status); remember(json); if (shared(state) === json) setDirty(false); okBar(); })
-          .catch(function() { bar("off", "⚠️ Không lưu lên mạng được, đang lưu tạm trên máy này"); });
-      }
-      function okBar() { bar("ok", "🟢 Đã đồng bộ (điện thoại ↔ máy tính) · " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })); }
+// ===== Giao diện =====
+var board = document.getElementById("board"), sumEl = document.getElementById("sum"), editBtn = document.getElementById("editBtn");
+function h(tag, attrs) {
+  var e = document.createElement(tag); attrs = attrs || {};
+  Object.keys(attrs).forEach(function (k) { if (k === "value") e.value = attrs[k]; else if (attrs[k] != null) e.setAttribute(k, attrs[k]); });
+  for (var i = 2; i < arguments.length; i++) if (arguments[i] != null) e.append(arguments[i]);
+  return e;
+}
+function nm(k) { return state.names[k]; }
+function list(ks) { return ks.map(nm).join(" và "); }
+function ago(t) {
+  if (!t) return "";
+  var m = Math.floor((Date.now() - t) / 60000);
+  return m < 1 ? "vừa nhận" : m < 60 ? m + " phút" : m < 1440 ? Math.floor(m / 60) + " giờ" : Math.floor(m / 1440) + " ngày";
+}
+function sel(opts, val, attrs) { var s = h("select", attrs); opts.forEach(function (o) { s.append(h("option", { value: o[0] }, o[1])); }); s.value = val; return s; }
+function go(s, from, to, label, two) { return h("button", { type: "button", class: "go " + (two ? "two" : to[0]), "data-a": "give", "data-s": s.id, "data-from": from, "data-to": to.join(",") }, label); }
 
-      function latestId(st, p) { var l = (st.logs || {})[p]; return l && l.length ? l[0].id : 0; }
-      // Gộp: dự án và nhật ký lấy hợp của hai bên; lượt đang sáng lấy bên có thao tác mới hơn.
-      function merge(remote, local) {
-        var out = JSON.parse(JSON.stringify(remote));
-        out.logs = out.logs || {}; out.activeLinks = out.activeLinks || {}; out.linkTurns = out.linkTurns || {};
-        out.projects = (out.projects || []).slice();
-        (local.projects || []).forEach(function(p) { if (out.projects.indexOf(p) === -1) out.projects.push(p); });
-        out.projects.forEach(function(p) {
-          var seen = {}, all = [];
-          ((remote.logs || {})[p] || []).concat((local.logs || {})[p] || []).forEach(function(e) { if (!seen[e.id]) { seen[e.id] = 1; all.push(e); } });
-          all.sort(function(a, b) { return b.id - a.id; });
-          out.logs[p] = all;
-          if (latestId(local, p) > latestId(remote, p)) {
-            if (local.activeLinks && local.activeLinks[p]) out.activeLinks[p] = local.activeLinks[p];
-            if (local.linkTurns && local.linkTurns[p]) out.linkTurns[p] = local.linkTurns[p];
-          }
-        });
-        return out;
-      }
+function tile(s, k) {
+  var x = s.st[k], part = k === s.main && partial(s), role = k === s.main ? "Làm chính" : "Kiểm tra";
+  var t = h(editing ? "button" : "div", { class: "t " + k + (part ? " part" : x ? " on" : ""), "data-a": editing ? "toggle" : null, "data-s": s.id, "data-k": k, type: editing ? "button" : null, "aria-pressed": editing ? String(!!x) : null },
+    h("strong", {}, nm(k)), h("small", {}, role), h("small", {}, part ? "Chờ đủ kết quả" : x ? "Đang giữ" + (x.t ? " · " + ago(x.t) : "") : "–"));
+  return t;
+}
+function action(s, k) {
+  var x = s.st[k], box = h("div", { class: "act " + k }), b = h("div", { class: "btns" }), o = others(k);
+  if (k === s.main && partial(s)) {
+    box.append(h("p", {}, h("b", {}, nm(k)), (x.in.length ? " đã có kết quả của " + list(x.in) + "." : " đang giữ việc.") + " Còn chờ " + list(reviewersOn(s)) + "."));
+    b.append(h("button", { type: "button", class: "go " + k, "data-a": "nowait", "data-s": s.id }, "Không chờ nữa"));
+  } else if (k === s.main) {
+    box.append(h("p", {}, h("b", {}, nm(k)), " làm xong, gửi kiểm tra cho:"));
+    b.append(go(s, k, [o[0]], nm(o[0])), go(s, k, [o[1]], nm(o[1])), go(s, k, o, "Cả hai", true));
+  } else {
+    var other = o.filter(function (y) { return y !== s.main; })[0];
+    var got = x.in.indexOf(other) !== -1;
+    box.append(h("p", {}, h("b", {}, nm(k)), (got ? " (đã có bài của " + nm(other) + ")" : "") + " xong, chuyển kết quả cho:"));
+    b.append(go(s, k, [s.main], nm(s.main)), go(s, k, [other], nm(other)));
+  }
+  box.append(b); return box;
+}
+function card(s) {
+  var c = h("section", { class: "s" });
+  if (editing) {
+    c.append(h("input", { class: "ed", value: s.name, "data-c": "sname", "data-s": s.id, "aria-label": "Tên luồng" }));
+  } else {
+    c.append(h("div", { class: "sh" }, h("b", {}, s.name), h("input", { value: s.note, placeholder: "Đang làm việc gì?", "data-c": "note", "data-s": s.id, "aria-label": "Ghi chú " + s.name })));
+  }
+  var tl = h("div", { class: "tiles" });
+  [s.main].concat(others(s.main)).forEach(function (k) { tl.append(tile(s, k)); });
+  c.append(tl);
+  if (editing) {
+    c.append(h("div", { class: "edit" }, h("label", {}, "Bên làm chính: ", sel(IDS.map(function (k) { return [k, nm(k)]; }), s.main, { "data-c": "main", "data-s": s.id })),
+      h("button", { type: "button", class: "link danger", "data-a": "dels", "data-s": s.id }, "Xóa luồng")));
+    return c;
+  }
+  var on = [s.main].concat(others(s.main)).filter(function (k) { return s.st[k]; });
+  on.forEach(function (k) { c.append(action(s, k)); });
+  if (!on.length) c.append(h("div", { class: "act " + s.main }, h("p", {}, "Chưa bên nào giữ việc."), h("div", { class: "btns" }, h("button", { type: "button", class: "go " + s.main, "data-a": "toggle", "data-s": s.id, "data-k": s.main }, "Giao " + nm(s.main)))));
+  var foot = h("div", { class: "foot" }), rv = reviewersOn(s);
+  if (!s.st[s.main] && rv.length === 1) {
+    var miss = others(s.main).filter(function (k) { return k !== rv[0]; })[0];
+    if (s.sent.indexOf(miss) === -1 && s.st[rv[0]].in.indexOf(miss) === -1) foot.append(h("button", { type: "button", class: "link", "data-a": "give", "data-s": s.id, "data-from": s.main, "data-to": miss }, "Gửi thêm " + nm(miss)));
+  }
+  if (s.prev) foot.append(h("button", { type: "button", class: "link", "data-a": "undo", "data-s": s.id }, "Hoàn tác"));
+  c.append(foot); return c;
+}
+function render() {
+  if (!state) { board.replaceChildren(h("div", { class: "empty" }, "Đang tải bảng…")); return; }
+  var ae = document.activeElement;
+  if (ae && /INPUT|SELECT/.test(ae.tagName)) { pendingRender = true; return; } // không cắt ngang lúc đang gõ
+  pendingRender = false;
+  editBtn.textContent = editing ? "Xong" : "Sửa bảng"; editBtn.classList.toggle("on", editing);
+  sumEl.hidden = editing; sumEl.style.display = editing ? "none" : "";
+  sumEl.replaceChildren.apply(sumEl, IDS.map(function (k) {
+    var n = state.streams.filter(function (s) { return turnOf(s, k); }).length;
+    return h("button", { type: "button", class: k, "data-a": "filter", "data-k": k, "aria-pressed": String(filter === k) }, h("b", {}, String(n)), h("span", {}, nm(k)));
+  }));
+  var out = [];
+  if (editing) {
+    var ns = h("div", { class: "names" });
+    IDS.forEach(function (k) { ns.append(h("label", {}, "Tên " + DEFAULT_NAMES[k], h("input", { class: "ed", value: nm(k), "data-c": "pname", "data-k": k }))); });
+    out.push(ns, h("p", { class: "hint" }, "Chạm vào ô một AI để bật hoặc tắt việc đang giữ, dùng khi bảng lệch với thực tế."));
+  }
+  state.projects.slice().sort(function (a, b) { return a.ord - b.ord || (a.id < b.id ? -1 : 1); }).forEach(function (p) {
+    var ss = state.streams.filter(function (s) { return s.p === p.id && (editing || !filter || turnOf(s, filter)); }).sort(function (a, b) { return a.ord - b.ord || (a.id < b.id ? -1 : 1); });
+    if (filter && !editing && !ss.length) return;
+    var grid = h("div", { class: "streams" }); ss.forEach(function (s) { grid.append(card(s)); });
+    var head = h("div", { class: "ph" }, editing ? h("input", { class: "ed", value: p.name, "data-c": "projname", "data-p": p.id, "aria-label": "Tên dự án" }) : h("h2", {}, p.name));
+    if (editing) head.append(h("button", { type: "button", class: "link danger", "data-a": "delp", "data-p": p.id }, "Xóa dự án"));
+    if (!filter || editing) head.append(h("button", { type: "button", class: "plain", "data-a": "adds", "data-p": p.id }, "+ Luồng"));
+    out.push(h("section", { class: "proj" }, head, grid));
+  });
+  if (filter && !editing && !out.length) out.push(h("div", { class: "empty" }, nm(filter) + " không giữ việc nào."));
+  if (editing || !state.projects.length) out.push(h("form", { class: "add", id: "addp" }, h("input", { class: "ed", id: "newp", placeholder: "Tên dự án mới", "aria-label": "Tên dự án mới" }), h("button", { class: "plain" }, "Thêm")));
+  board.replaceChildren.apply(board, out);
+}
 
-      function adopt(remoteObj) {
-        var cur = state.currentProject;
-        state = normalize(Object.assign(remoteObj, { currentProject: cur }));
-        localStorage.setItem(KEY, JSON.stringify(state));
-        remember(shared(state));
-        initProjects(); renderAll();
-      }
+var last = { s: null, t: 0 };
+function commit(s) { if (s) s.at = Math.max(Date.now(), s.at + 1); save(); render(); }
+function newStream(p) {
+  var ss = state.streams.filter(function (s) { return s.p === p; }), n = 1;
+  while (ss.some(function (s) { return s.name === "Luồng " + n; })) n++;
+  var ref = ss[ss.length - 1];
+  state.streams.push({ id: uid("s"), p: p, name: "Luồng " + n, note: "", main: ref ? ref.main : "c2", st: {}, sent: [], prev: null, ord: Date.now(), at: Date.now() });
+  var s = state.streams[state.streams.length - 1]; s.st[s.main] = { t: Date.now(), in: [] };
+}
+function sure(b) { // xóa cần bấm hai lần
+  if (b.dataset.sure) return true;
+  var t = b.textContent; b.dataset.sure = "1"; b.textContent = "Bấm lần nữa để xóa";
+  setTimeout(function () { delete b.dataset.sure; b.textContent = t; }, 3500); return false;
+}
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-a]"); if (!b || !state) return;
+  var a = b.dataset.a, d = b.dataset, s = d.s && stream(d.s);
+  if (d.s && !s) return render();
+  if (s && a !== "dels") { // chặn chạm đúp trúng nút vừa hiện ra
+    if (last.s === s.id && Date.now() - last.t < 500) return;
+    last = { s: s.id, t: Date.now() };
+  }
+  if (a === "filter") { filter = filter === d.k ? null : d.k; return render(); }
+  if (a === "give") give(s, d.from, d.to.split(","));
+  else if (a === "nowait") { keepPrev(s); others(s.main).forEach(function (k) { delete s.st[k]; }); }
+  else if (a === "undo") { if (!s.prev) return; s.st = s.prev.st; s.sent = s.prev.sent; s.prev = null; }
+  else if (a === "toggle") { keepPrev(s); if (s.st[d.k]) delete s.st[d.k]; else s.st[d.k] = { t: Date.now(), in: [] }; }
+  else if (a === "adds") { newStream(d.p); }
+  else if (a === "dels") { if (!sure(b)) return; state.del[s.id] = Math.max(Date.now(), s.at); s = null; }
+  else if (a === "delp") { if (!sure(b)) return; state.del[d.p] = Date.now(); }
+  commit(s);
+});
+document.addEventListener("change", function (e) {
+  var i = e.target, d = i.dataset, v = i.value.trim(), s = d.s && stream(d.s);
+  if (!d.c || (d.s && !s)) return;
+  if (d.c === "note") s.note = v;
+  else if (d.c === "sname") { if (v) s.name = v; }
+  else if (d.c === "main") { s.prev = null; s.main = v; s.st = {}; s.st[v] = { t: Date.now(), in: [] }; s.sent = []; }
+  else if (d.c === "pname") { if (v) { state.names[d.k] = v; state.names.at = Date.now(); } }
+  else if (d.c === "projname") { var p = state.projects.find(function (x) { return x.id === d.p; }); if (p && v) { p.name = v; p.at = Date.now(); } }
+  if (i.tagName === "SELECT") i.blur();
+  if (d.c === "main") commit(s); else { if (s) s.at = Math.max(Date.now(), s.at + 1); save(); }
+});
+document.addEventListener("keydown", function (e) { if (e.key === "Enter" && e.target.dataset && e.target.dataset.c) e.target.blur(); });
+document.addEventListener("focusout", function () { setTimeout(function () { if (pendingRender) render(); }, 600); });
+document.addEventListener("submit", function (e) {
+  e.preventDefault(); var i = document.getElementById("newp"), v = i.value.trim(); if (!v) return;
+  var id = uid("p"); state.projects.push({ id: id, name: v, ord: Date.now(), at: Date.now() }); newStream(id);
+  i.blur(); commit();
+});
+editBtn.addEventListener("click", function () { editing = !editing; if (document.activeElement) document.activeElement.blur(); render(); });
+setInterval(function () { if (!editing) render(); }, 60000);
 
-      function onRemote(doc) {
-        if (doc && doc.by === CLIENT && doc.json === lastJson) { ready = true; okBar(); return; } // tiếng vọng của chính mình
-        ready = true;
-        if (!doc || !doc.json) { send(shared(state)); return; } // chỗ lưu chung còn trống: đẩy dữ liệu máy này lên
-        var remoteObj;
-        try { remoteObj = JSON.parse(doc.json); } catch (e) { return; }
-        if (dirty) {
-          var mine = JSON.parse(shared(state));
-          adopt(merge(remoteObj, mine));
-          var j = shared(state);
-          if (j !== doc.json) send(j); else { setDirty(false); okBar(); }
-        } else {
-          adopt(remoteObj);
-          okBar();
-        }
-      }
-
-      function connect() {
-        if (!window.EventSource) { bar("off", "⚠️ Trình duyệt không hỗ trợ đồng bộ"); return; }
-        es = new EventSource(DOC);
-        es.addEventListener("put", function(e) {
-          var m = JSON.parse(e.data);
-          if (m.path === "/") onRemote(m.data);
-          else fetch(DOC).then(function(r) { return r.json(); }).then(onRemote);
-        });
-        es.addEventListener("patch", function() { fetch(DOC).then(function(r) { return r.json(); }).then(onRemote); });
-        es.onopen = function() { retry = 2000; };
-        es.onerror = function() {
-          ready = false;
-          bar("off", "⚠️ Mất kết nối đồng bộ, đang thử lại… (thay đổi vẫn lưu trên máy này)");
-          if (es.readyState === 2) { setTimeout(connect, retry); retry = Math.min(retry * 2, 30000); }
-        };
-      }
-
-      return { push: push, start: connect };
-    })();
-
-    function save() { localStorage.setItem(KEY, JSON.stringify(state)); Sync.push(); }
-
-    function nodeName(id) {
-      var n = NODE_INDEX[id];
-      if (!n) return id;
-      return n.group === "gpt" ? state.groupNames.gpt + " " + n.label : state.groupNames[n.group] + " · " + n.label;
-    }
-    // Trả về {tag, tagClass, name} cho một đầu của log (mới hoặc cũ)
-    function endpoint(item, side) {
-      if (item[side]) {
-        var n = NODE_INDEX[item[side]];
-        return { tag: n ? state.groupNames[n.group] : "?", tagClass: n ? "tag-" + n.group : "tag-old", name: n ? n.label : item[side], full: nodeName(item[side]) };
-      }
-      var m = item[side + "Machine"], nd = item[side + "Node"];
-      var mName = (state.machineNames && state.machineNames[m]) || m || "";
-      return { tag: mName + " (cũ)", tagClass: "tag-old", name: nd, full: nd + " (" + mName + ")" };
-    }
-
-    function initProjects() {
-      projectEl.textContent = "";
-      state.projects.forEach(function(p) {
-        var opt = document.createElement("option");
-        opt.value = p; opt.textContent = p;
-        projectEl.appendChild(opt);
-      });
-      projectEl.value = state.currentProject;
-    }
-
-    function renameProject() {
-      var oldName = projectEl.value;
-      var newName = prompt("Sửa tên dự án:", oldName);
-      if (!newName || !newName.trim() || newName.trim() === oldName) return;
-      newName = newName.trim();
-      var idx = state.projects.indexOf(oldName);
-      if (idx !== -1) state.projects[idx] = newName;
-      state.logs[newName] = state.logs[oldName] || [];
-      delete state.logs[oldName];
-      if (state.linkTurns && state.linkTurns[oldName]) {
-        state.linkTurns[newName] = state.linkTurns[oldName];
-        delete state.linkTurns[oldName];
-      }
-      if (state.activeLinks && state.activeLinks[oldName]) {
-        state.activeLinks[newName] = state.activeLinks[oldName];
-        delete state.activeLinks[oldName];
-      }
-      state.currentProject = newName;
-      save(); initProjects(); renderAll();
-    }
-
-    function deleteProject() {
-      var target = projectEl.value;
-      if (state.projects.length <= 1) { alert("Cần giữ lại ít nhất 1 dự án!"); return; }
-      if (!confirm("Xóa hẳn dự án '" + target + "' và toàn bộ lịch sử của nó?")) return;
-      state.projects = state.projects.filter(function(p) { return p !== target; });
-      delete state.logs[target];
-      if (state.linkTurns) delete state.linkTurns[target];
-      if (state.activeLinks) delete state.activeLinks[target];
-      state.currentProject = state.projects[0];
-      selectedFrom = null;
-      save(); initProjects(); renderAll();
-    }
-
-    function renameGroup(gKey) {
-      var next = prompt("Tên mới (vd tên tài khoản):", state.groupNames[gKey]);
-      if (next && next.trim()) {
-        state.groupNames[gKey] = next.trim();
-        save(); renderAll();
-      }
-    }
-
-    // Mọi cặp giữa 8 công cụ = C(8,2) = 28, chia 3 nhóm, không trùng:
-    //  A. ChatGPT ↔ Claude: 2 × 6 = 12
-    //  B. Claude chính ↔ Claude phụ: 3 × 3 = 9
-    //  C. Cùng một tài khoản (chuyển Chat ↔ Code): 1 + 3 + 3 = 7
-    // Thứ tự: ChatGPT trước Claude, chính trước phụ, Chat → Code web → Code desktop.
-    var GPT = SIDES[0].groups[0].nodes, C1 = SIDES[1].groups[0].nodes, C2 = SIDES[1].groups[1].nodes;
-    function cross(xs, ys) { var r = []; xs.forEach(function(a) { ys.forEach(function(b) { r.push([a.id, b.id]); }); }); return r; }
-    function within(xs) { var r = []; for (var i = 0; i < xs.length; i++) for (var j = i + 1; j < xs.length; j++) r.push([xs[i].id, xs[j].id]); return r; }
-    function sectionDefs() {
-      var n = state.groupNames;
-      return [
-        { title: n.gpt + " ↔ Claude", subs: GPT.map(function(g) { return { title: nodeName(g.id) + " với…", pairs: cross([g], C1.concat(C2)) }; }) },
-        { title: n.c1 + " ↔ " + n.c2, subs: C1.map(function(a) { return { title: nodeName(a.id) + " với…", pairs: cross([a], C2) }; }) },
-        { title: "Cùng một tài khoản (Chat ↔ Code)", subs: [
-          { title: n.gpt, pairs: within(GPT) }, { title: n.c1, pairs: within(C1) }, { title: n.c2, pairs: within(C2) } ] }
-      ];
-    }
-    var ALL_LINKS = [];
-    sectionDefs().forEach(function(sec) { sec.subs.forEach(function(sub) { sub.pairs.forEach(function(pr) {
-      ALL_LINKS.push({ id: pr[0] + "__" + pr[1], left: pr[0], right: pr[1], no: ALL_LINKS.length + 1 });
-    }); }); });
-    var LINK_BY_ID = {}; ALL_LINKS.forEach(function(l) { LINK_BY_ID[l.id] = l; });
-
-    function projectLinkTurns() {
-      if (!state.linkTurns) state.linkTurns = {};
-      var p = state.currentProject;
-      if (!state.linkTurns[p]) state.linkTurns[p] = {};
-      return state.linkTurns[p];
-    }
-
-    // Lưới dựng MỘT lần; mỗi lần bấm chỉ đổi class/chữ tại chỗ, không xoá dựng lại,
-    // nên trang không nhảy và nút dưới ngón tay không bị thay bằng nút khác.
-    var ROW_EL = {};
-    var builtFor = null;
-    var pinBox = null, pinList = null;
-    function buildGrid() {
-      gridEl.textContent = "";
-      ROW_EL = {};
-      var linkIdx = 0;
-      // Ô ghim trên cùng: cặp đang dùng được chuyển lên đây, khỏi phải kéo xuống.
-      pinBox = document.createElement("section");
-      pinBox.className = "link-section pin-box";
-      var ph = document.createElement("div"); ph.className = "links-heading pin-heading"; ph.textContent = "📌 Cặp đang dùng";
-      pinList = document.createElement("div"); pinList.className = "links-list";
-      pinBox.appendChild(ph); pinBox.appendChild(pinList);
-      gridEl.appendChild(pinBox);
-      sectionDefs().forEach(function(sec) {
-        var count = 0; sec.subs.forEach(function(s) { count += s.pairs.length; });
-        var section = document.createElement("section");
-        section.className = "link-section";
-        var heading = document.createElement("div");
-        heading.className = "links-heading";
-        heading.textContent = sec.title + " (" + count + " cặp)";
-        section.appendChild(heading);
-        sec.subs.forEach(function(sub) {
-          var st = document.createElement("div"); st.className = "links-sub"; st.textContent = sub.title;
-          var list = document.createElement("div"); list.className = "links-list";
-          section.appendChild(st); section.appendChild(list);
-          sub.pairs.forEach(function() {
-            var link = ALL_LINKS[linkIdx++];
-            var row = document.createElement("div"); row.className = "link-row"; row.dataset.link = link.id;
-            var no = document.createElement("div"); no.className = "link-no"; no.textContent = link.no;
-            var left = document.createElement("button"); left.type = "button"; left.className = "link-endpoint";
-            left.onclick = function(e) { e.stopPropagation(); if (tapOk(e, left)) setTurn(link, link.left); };
-            var sw = document.createElement("button"); sw.type = "button"; sw.className = "link-switch"; sw.textContent = "↔";
-            sw.setAttribute("aria-label", "Đảo lượt cặp " + link.no);
-            sw.onclick = function(e) { e.stopPropagation(); if (tapOk(e, sw)) toggleLink(link); };
-            var right = document.createElement("button"); right.type = "button"; right.className = "link-endpoint";
-            right.onclick = function(e) { e.stopPropagation(); if (tapOk(e, right)) setTurn(link, link.right); };
-            row.appendChild(no); row.appendChild(left); row.appendChild(sw); row.appendChild(right);
-            list.appendChild(row);
-            ROW_EL[link.id] = { row: row, left: left, right: right, sw: sw, home: list };
-          });
-        });
-        gridEl.appendChild(section);
-      });
-      builtFor = JSON.stringify(state.groupNames);
-    }
-
-    function renderGrid() {
-      if (builtFor !== JSON.stringify(state.groupNames)) buildGrid();
-      var turns = projectLinkTurns();
-      var activeLinkId = state.activeLinks && state.activeLinks[state.currentProject];
-      if (activeLinkId && !LINK_BY_ID[activeLinkId]) activeLinkId = null;
-      ALL_LINKS.forEach(function(link) {
-        var el = ROW_EL[link.id];
-        var isActive = activeLinkId === link.id;
-        var lit = isActive ? turns[link.id] : null;
-        el.row.classList.toggle("selected-link", isActive);
-        placeRow(link, el, isActive);
-        el.left.classList.toggle("active", lit === link.left);
-        el.right.classList.toggle("active", lit === link.right);
-        el.left.textContent = nodeName(link.left);
-        el.right.textContent = nodeName(link.right);
-        el.sw.title = isActive ? "Đảo lượt trong cặp này" : "Chọn cặp này";
-      });
-
-      if (activeLinkId) {
-        var l = LINK_BY_ID[activeLinkId];
-        turnEl.className = "turn-bar";
-        turnEl.textContent = "⏳ Đến lượt: " + nodeName(turns[activeLinkId]) + "  (cặp số " + l.no + "/" + ALL_LINKS.length + ")";
-      } else {
-        turnEl.className = "turn-bar none";
-        turnEl.textContent = "Chưa chọn cặp nào.";
-      }
-      var lg = state.logs[state.currentProject] || [];
-      document.getElementById("undoBtn").disabled = !(lg[0] && lg[0].prev);
-      statusEl.textContent = "Bấm vào TÊN bên phải trả lời tiếp theo (tên đó sáng đỏ). Nút ↔ đảo lượt. Bấm nhầm thì bấm ↶ Hoàn tác.";
-      statusEl.style.background = "#eff6ff";
-      statusEl.style.color = "#1e40af";
-    }
-
-    // Chống bấm nhầm trên điện thoại: chỉ nhận khi nhấc tay đúng nút đã chạm,
-    // ngón tay không trượt (đang cuộn), và không phải lần chạm để đóng bàn phím.
-    var touchStart = null;
-    gridEl.addEventListener("pointerdown", function(e) {
-      var noteFocused = document.activeElement && document.activeElement.id === "note";
-      touchStart = { el: e.target.closest("button"), x: e.clientX, y: e.clientY, kb: noteFocused };
-      if (noteFocused) document.activeElement.blur();
-    }, true);
-    function tapOk(e, btn) {
-      if (e.detail === 0) return true; // bấm bằng bàn phím
-      var t = touchStart; touchStart = null;
-      if (!t || t.el !== btn) return false;
-      if (Math.abs(e.clientX - t.x) > 12 || Math.abs(e.clientY - t.y) > 12) return false;
-      if (t.kb) { statusEl.textContent = "Đã đóng bàn phím. Bấm lại dòng muốn chọn."; return false; }
-      return true;
-    }
-
-    function flash(link) {
-      var r = ROW_EL[link.id] && ROW_EL[link.id].row;
-      if (!r) return;
-      r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash");
-      r.addEventListener("animationend", function() { r.classList.remove("flash"); }, { once: true });
-      setTimeout(function() { r.classList.remove("flash"); }, 800);
-    }
-
-    // Đặt lượt cho đúng đầu được bấm (đầu đó là bên phải trả lời tiếp theo).
-    var pendingPrev = null;
-    // Đưa dòng đang dùng lên ô ghim; dòng khác trở về đúng chỗ cũ theo số thứ tự.
-    function placeRow(link, el, pinned) {
-      if (pinned) { if (el.row.parentNode !== pinList) pinList.appendChild(el.row); return; }
-      if (el.row.parentNode === el.home) return;
-      var before = null;
-      Array.prototype.some.call(el.home.children, function(r) { if (LINK_BY_ID[r.dataset.link].no > link.no) { before = r; return true; } });
-      el.home.insertBefore(el.row, before);
-    }
-
-    function setTurn(link, toId) {
-      var turns = projectLinkTurns();
-      var activeLinks = state.activeLinks || (state.activeLinks = {});
-      var wasActive = activeLinks[state.currentProject] === link.id;
-      if (wasActive && turns[link.id] === toId) { flash(link); return; }
-      var fromId = toId === link.left ? link.right : link.left;
-      pendingPrev = { active: activeLinks[state.currentProject] || null, link: link.id, turn: turns[link.id] || null };
-      activeLinks[state.currentProject] = link.id;
-      turns[link.id] = toId;
-      save();
-      addLog(fromId, toId);
-      flash(link);
-      if (!wasActive && pinBox) {
-        var top = pinBox.getBoundingClientRect().top + window.scrollY - 8;
-        if (window.scrollY > top) window.scrollTo({ top: top, behavior: "smooth" });
-      }
-    }
-
-    function toggleLink(link) {
-      var turns = projectLinkTurns();
-      var isActive = state.activeLinks && state.activeLinks[state.currentProject] === link.id;
-      if (isActive) setTurn(link, (turns[link.id] || link.left) === link.left ? link.right : link.left);
-      else setTurn(link, link.right);
-    }
-
-    function addProject() {
-      var inp = document.getElementById("newProject");
-      var name = inp.value.trim();
-      if (!name) return;
-      if (state.projects.indexOf(name) === -1) state.projects.push(name);
-      state.currentProject = name;
-      inp.value = ""; selectedFrom = null;
-      save(); initProjects(); renderAll();
-    }
-
-    function addLog(fromId, toId) {
-      var p = projectEl.value;
-      var noteInp = document.getElementById("note");
-      if (!state.logs[p]) state.logs[p] = [];
-      var now = new Date();
-      var timeStr = now.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + " " + now.toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" });
-      state.logs[p].unshift({ id: Date.now(), time: timeStr, from: fromId, to: toId, note: noteInp.value.trim(), prev: pendingPrev });
-      pendingPrev = null;
-      noteInp.value = "";
-      save(); renderLogs();
-    }
-
-    function undoLast() {
-      var logs = state.logs[state.currentProject] || [];
-      var last = logs[0];
-      if (!last || !last.prev) return;
-      var turns = projectLinkTurns();
-      var activeLinks = state.activeLinks || (state.activeLinks = {});
-      if (last.prev.active) activeLinks[state.currentProject] = last.prev.active; else delete activeLinks[state.currentProject];
-      if (last.prev.turn) turns[last.prev.link] = last.prev.turn; else delete turns[last.prev.link];
-      logs.shift();
-      save(); renderAll();
-      var a = activeLinks[state.currentProject];
-      if (a && LINK_BY_ID[a]) flash(LINK_BY_ID[a]);
-    }
-
-    function deleteLog(id) {
-      var p = projectEl.value;
-      state.logs[p] = (state.logs[p] || []).filter(function(item) { return item.id !== id; });
-      save(); renderAll();
-    }
-
-    function clearProjectLogs() {
-      if (!confirm("Xóa toàn bộ lịch sử của dự án này?")) return;
-      state.logs[projectEl.value] = [];
-      save(); renderAll();
-    }
-
-    function exportData() {
-      navigator.clipboard.writeText(JSON.stringify(state)).then(function() {
-        alert("Đã copy dữ liệu! Gửi sang máy khác rồi bấm Dán.");
-      });
-    }
-
-    function importData() {
-      var raw = prompt("Dán chuỗi dữ liệu vào đây:");
-      if (!raw) return;
-      try {
-        var parsed = JSON.parse(raw);
-        if (parsed.projects && parsed.logs) {
-          state = normalize(Object.assign(state, parsed));
-          selectedFrom = null;
-          save(); initProjects(); renderAll();
-          alert("Đồng bộ thành công!");
-        }
-      } catch (e) { alert("Dữ liệu không hợp lệ!"); }
-    }
-
-    function renderLogs() {
-      state.currentProject = projectEl.value;
-      save();
-      renderGrid();
-      listEl.textContent = "";
-      var logs = state.logs[state.currentProject] || [];
-      if (!logs.length) {
-        var empty = document.createElement("div");
-        empty.className = "box";
-        empty.textContent = "Chưa có luồng nào cho " + state.currentProject;
-        listEl.appendChild(empty);
-        return;
-      }
-      logs.forEach(function(item, idx) {
-        var f = endpoint(item, "from"), t = endpoint(item, "to");
-        var row = document.createElement("div");
-        row.className = "log" + (idx === 0 ? " latest" : "");
-        var left = document.createElement("div");
-        var topLine = document.createElement("div");
-
-        var tag1 = document.createElement("span");
-        tag1.className = "tag " + f.tagClass; tag1.textContent = f.tag;
-        var b1 = document.createElement("b"); b1.textContent = f.name;
-        var arrow = document.createTextNode(" ➔ ");
-        var tag2 = document.createElement("span");
-        tag2.className = "tag " + t.tagClass; tag2.textContent = t.tag;
-        var b2 = document.createElement("b"); b2.textContent = t.name;
-        topLine.appendChild(tag1); topLine.appendChild(b1);
-        topLine.appendChild(arrow); topLine.appendChild(tag2); topLine.appendChild(b2);
-
-        if (idx === 0) {
-          var badge = document.createElement("span");
-          badge.className = "badge";
-          badge.textContent = "MỚI NHẤT";
-          topLine.appendChild(badge);
-        }
-
-        var meta = document.createElement("div");
-        meta.className = "meta";
-        meta.textContent = item.time + (item.note ? " • " + item.note : "");
-        left.appendChild(topLine); left.appendChild(meta);
-
-        var del = document.createElement("button");
-        del.className = "del-btn"; del.textContent = "✕";
-        del.onclick = function() { deleteLog(item.id); };
-
-        row.appendChild(left); row.appendChild(del);
-        listEl.appendChild(row);
-      });
-    }
-
-    function renderAll() { renderLogs(); }
-
-    projectEl.addEventListener("change", function() { selectedFrom = null; renderAll(); });
-    initProjects(); renderAll();
-    Sync.start();
-  </script>
+function demo() {
+  var H = 36e5, n = Date.now(), o = blank();
+  [["AMS", 3], ["ARS", 1], ["HST-IAMS", 1]].forEach(function (p, i) {
+    o.projects.push({ id: "p" + i, name: p[0], ord: i, at: 1 });
+    for (var j = 0; j < p[1]; j++) o.streams.push({ id: "s" + i + j, p: "p" + i, name: "Luồng " + (j + 1), main: "c2", st: {}, sent: [], ord: j, at: 1 });
+  });
+  var s = o.streams;
+  s[0].st = { gpt: { t: n - 2 * H, in: ["c2"] }, c1: { t: n - 2 * H, in: ["c2"] } }; s[0].sent = ["gpt", "c1"]; s[0].note = "Ví dụ: gửi cả hai bên";
+  s[1].st = { c1: { t: n - H / 2, in: ["gpt"] } }; s[1].sent = ["gpt"]; s[1].note = "Ví dụ: ChatGPT qua Claude chính";
+  s[2].st = { c2: { t: n - H / 3, in: ["gpt"] }, c1: { t: n - 3 * H, in: ["c2"] } }; s[2].sent = ["gpt", "c1"]; s[2].note = "Ví dụ: mới có một kết quả";
+  s[3].st = { c2: { t: n - 26 * H, in: ["c1"] } }; s[3].note = "Ví dụ: Claude phụ đang làm";
+  s[4].st = { gpt: { t: n - H, in: ["c2"] } }; s[4].sent = ["gpt"]; s[4].note = "Ví dụ: chỉ gửi ChatGPT";
+  return clean(o);
+}
+if (LIVE) { bar(false, "Đang kết nối đồng bộ…"); render(); connect(); }
+else { state = demo(); bar(false, "Bản xem thử, dữ liệu mẫu. Bấm thoải mái, không ảnh hưởng bảng thật."); render(); }
+</script>
 </body>
 </html>
